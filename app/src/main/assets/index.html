@@ -1,556 +1,1034 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>سنابل ميكروتيك - إدارة وتوليد الكروت</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MikroTik Cards Pro - مصمم سنابل ميكروتيك</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --panel-2: #0b1220;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --primary: #10b981;
-      --primary-dark: #059669;
-      --accent: #38bdf8;
-      --danger: #ef4444;
-      --border: #334155;
+      --cols: 2;
+      --gap-x: 3mm;
+      --gap-y: 3mm;
+      --card-w: 96mm;
+      --card-h: 30mm;
+      --radius: 6px;
+      --accent: #0f766e;
+      --accent-2: #115e59;
+      --card-bg: #ffffff;
+      --scratch-bg: #cbd5e1;
+      --serial-bg: #e2e8f0;
+
+      /* الخطوط والتنسيق */
+      --font-ui: Tahoma, Arial, sans-serif;
+      --font-code: "Courier New", monospace;
+      --title-size: 11px;
+      --meta-size: 8.5px;
+      --promo-size: 7.5px;
+      --price-size: 8px;
+      --code-size: 13px;
+      --serial-size: 9px;
+      --code-spacing: 0.8px;
+      --line-h: 1.25;
+      --title-color: #115e59;
+      --meta-color: #334155;
+      --promo-color: #92400e;
+      --price-color: #ffffff;
+      --code-color: #000000;
+      --serial-color: #0f172a;
+      --font-weight: 800;
+      --text-style: normal;
+      --text-deco: none;
+      --text-align: right;
+      --code-transform: uppercase;
+
+      --code-x: 0px;
+      --code-y: 0px;
+      --serial-x: 0px;
+      --serial-y: 0px;
+      --back-bg: #f8fafc;
+      --back-color: #0f172a;
+      --back-size: 10px;
+      --back-align: center;
     }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-    }
-    header {
-      background: var(--panel-2);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-      position: sticky;
-      top: 0;
-      z-index: 20;
-    }
-    .brand {
-      font-weight: 700;
-      font-size: 1.1rem;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .badge {
-      font-size: 0.75rem;
-      background: rgba(16, 185, 129, 0.16);
-      color: #34d399;
-      border: 1px solid rgba(16, 185, 129, 0.4);
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    button, select, input, textarea {
-      font-family: inherit;
-      font-size: 0.92rem;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      padding: 9px 12px;
-    }
-    button {
-      cursor: pointer;
-      font-weight: 600;
-      transition: 0.15s ease;
-    }
-    button:hover { filter: brightness(1.08); }
-    .btn-primary {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #032218;
-    }
-    .btn-accent {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #041d2c;
-    }
-    .btn-danger {
-      background: rgba(239, 68, 68, 0.16);
-      border-color: rgba(239, 68, 68, 0.5);
-      color: #fca5a5;
-    }
-    main {
-      max-width: 1120px;
-      margin: 18px auto;
-      padding: 0 14px 40px;
-      display: grid;
-      gap: 16px;
-    }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-    }
-    .card h2 {
-      margin: 0 0 12px;
-      font-size: 1rem;
-      color: #e2e8f0;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 12px;
-    }
-    label {
+    body { margin: 0; font-family: var(--font-ui); background: #0f172a; color: #e2e8f0; }
+    .app-wrap { display: grid; grid-template-columns: 375px 1fr; min-height: 100vh; }
+    @media (max-width: 920px) { .app-wrap { grid-template-columns: 1fr; } }
+
+    .sidebar {
+      background: #1e293b;
+      padding: 12px;
+      border-inline-end: 1px solid #334155;
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 10px;
-      margin-top: 12px;
+      max-height: 100vh;
+      overflow-y: auto;
     }
-    .stat {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: #0f172a;
+      border: 1px solid #334155;
       border-radius: 10px;
-      padding: 12px;
+      padding: 8px;
     }
-    .stat .val {
-      font-size: 1.35rem;
-      font-weight: 700;
-      color: #34d399;
-    }
-    .cards-grid {
+    .group {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 9px;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 12px;
-      margin-top: 12px;
+      gap: 7px;
     }
-    .voucher {
-      background: #ffffff;
-      color: #0f172a;
+    .group-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #38bdf8;
+      border-bottom: 1px solid #1e293b;
+      padding-bottom: 4px;
+    }
+    label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #cbd5e1; }
+    .check-row { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: #f8fafc; cursor: pointer; }
+    .check-row input { width: auto; margin: 0; }
+    input, select, textarea, button {
+      padding: 6px 7px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 11.5px;
+      font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 44px; }
+    input[type="color"] { padding: 2px; height: 28px; cursor: pointer; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .btn { background: #0d9488; border: none; font-weight: 800; cursor: pointer; }
+    .btn.secondary { background: #334155; }
+    .btn.warn { background: #b45309; }
+    .btn.export { background: #1d4ed8; }
+    .btn.danger { background: #991b1b; }
+
+    .preview-area { padding: 14px; overflow: auto; background: #334155; }
+    .drawer {
+      display: none;
+      max-width: 210mm;
+      margin: 0 auto 14px;
+      background: #0f172a;
+      border: 1px solid #475569;
       border-radius: 10px;
       padding: 12px;
-      border: 2px dashed #0f172a;
     }
-    .voucher-head {
+    .drawer.open { display: block; }
+    .drawer-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .stat-card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 8px; }
+    .stat-val { font-size: 16px; font-weight: 900; color: #38bdf8; }
+    .stat-lbl { font-size: 11px; color: #cbd5e1; }
+    .log-table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    th, td { border: 1px solid #334155; padding: 6px 8px; text-align: start; }
+    th { background: #1e293b; color: #38bdf8; }
+
+    .page-label { width: 210mm; margin: 0 auto 4px; font-size: 11px; color: #e2e8f0; font-weight: 700; }
+    .page {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto 16px;
+      background: #fff;
+      padding: 7mm;
+      display: grid;
+      grid-template-columns: repeat(var(--cols), var(--card-w));
+      grid-auto-rows: var(--card-h);
+      column-gap: var(--gap-x);
+      row-gap: var(--gap-y);
+      justify-content: center;
+      align-content: start;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+
+    .card {
+      position: relative;
+      width: var(--card-w);
+      height: var(--card-h);
+      background: var(--card-bg);
+      border: 2px solid var(--accent);
+      border-radius: var(--radius);
+      overflow: hidden;
       display: flex;
+      align-items: center;
       justify-content: space-between;
-      font-weight: 700;
-      font-size: 0.9rem;
-      border-bottom: 1px solid #cbd5e1;
-      padding-bottom: 6px;
-      margin-bottom: 8px;
+      padding: 4px 6px;
+      gap: 6px;
+      line-height: var(--line-h);
     }
-    .voucher-code {
-      font-size: 1.15rem;
+    .card.shape-ribbon::before {
+      content: "";
+      position: absolute;
+      inset-inline-start: 0;
+      top: 0;
+      bottom: 0;
+      width: 9px;
+      background: var(--accent);
+    }
+    .card.shape-ribbon { padding-inline-start: 13px; }
+    .card.shape-cut { clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); border-radius: 0; }
+    .card.shape-double { outline: 2px solid var(--accent-2); outline-offset: -4px; }
+
+    .logo-slot {
+      width: 42px;
+      height: 100%;
+      flex-shrink: 0;
+      border-inline-end: 1px dashed #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px;
+      background: rgba(15, 23, 42, 0.03);
+    }
+    .logo-slot img { max-width: 100%; max-height: 100%; object-fit: contain; display: none; }
+    .logo-slot.has-logo img { display: block; }
+    .logo-slot .ph { font-size: 8px; color: #64748b; }
+    .logo-slot.has-logo .ph { display: none; }
+
+    .card-body {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      text-align: var(--text-align);
+      font-style: var(--text-style);
+      text-decoration: var(--text-deco);
+    }
+    .card-title { font-size: var(--title-size); font-weight: var(--font-weight); color: var(--title-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-meta { font-size: var(--meta-size); color: var(--meta-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .promo-tag {
+      display: inline-block;
+      background: #fef3c7;
+      color: var(--promo-color);
+      border: 1px solid #f59e0b;
+      border-radius: 4px;
+      font-size: var(--promo-size);
       font-weight: 800;
+      padding: 1px 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .slots-zone { display: flex; flex-direction: column; gap: 2.5px; width: 126px; flex-shrink: 0; }
+    .card.layout-vertical { flex-direction: column; align-items: stretch; }
+    .card.layout-vertical .logo-slot { width: 100%; height: 24px; border-inline-end: none; border-bottom: 1px dashed #94a3b8; }
+    .card.layout-vertical .slots-zone { width: 100%; flex-direction: row; align-items: center; }
+
+    .scratch-box {
+      background: repeating-linear-gradient(45deg, #ffffff, #ffffff 3px, var(--scratch-bg) 3px, var(--scratch-bg) 6px);
+      border: 1.4px solid #0f172a;
+      border-radius: 4px;
+      padding: 2px 4px;
       text-align: center;
-      letter-spacing: 1px;
-      background: #f1f5f9;
-      padding: 8px;
-      border-radius: 6px;
-      margin: 6px 0;
+      transform: translate(var(--code-x), var(--code-y));
+      flex: 1;
     }
-    .voucher-meta {
-      font-size: 0.78rem;
-      color: #334155;
+    .card.no-scratch-border .scratch-box { border-style: dashed; background: #fff; }
+    .scratch-tag { font-size: 6px; font-weight: 800; color: #0f172a; line-height: 1; }
+    .code-txt, .cred-line {
+      font-family: var(--font-code);
+      font-size: var(--code-size);
+      font-weight: var(--font-weight);
+      letter-spacing: var(--code-spacing);
+      color: var(--code-color);
+      text-transform: var(--code-transform);
+      direction: ltr;
+      word-break: break-all;
+      line-height: 1.15;
+    }
+    .cred-line { font-size: calc(var(--code-size) - 3px); text-align: start; }
+    .empty-slot { display: inline-block; width: 52px; height: 9px; border-bottom: 1px dashed #0f172a; vertical-align: middle; }
+
+    .serial-box {
+      background: var(--serial-bg);
+      border: 1px solid #475569;
+      border-radius: 3px;
+      padding: 1px 4px;
+      text-align: center;
+      font-family: var(--font-code);
+      font-size: var(--serial-size);
+      font-weight: var(--font-weight);
+      color: var(--serial-color);
+      direction: ltr;
+      transform: translate(var(--serial-x), var(--serial-y));
+    }
+
+    .price-pill {
+      position: absolute;
+      top: 3px;
+      inset-inline-end: 6px;
+      background: var(--accent);
+      color: var(--price-color);
+      font-size: var(--price-size);
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 999px;
+    }
+    .card.hide-price .price-pill { display: none; }
+
+    .card-back {
+      position: relative;
+      width: var(--card-w);
+      height: var(--card-h);
+      background: var(--back-bg);
+      color: var(--back-color);
+      border: 2px solid var(--accent);
+      border-radius: var(--radius);
+      overflow: hidden;
+      padding: 6px 8px;
       display: flex;
-      justify-content: space-between;
+      flex-direction: column;
+      justify-content: center;
+      text-align: var(--back-align);
+      gap: 2px;
     }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.86rem;
-    }
-    th, td {
-      border-bottom: 1px solid var(--border);
-      padding: 8px;
-      text-align: start;
-    }
-    .toast {
-      position: fixed;
-      bottom: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #020617;
-      color: #f8fafc;
-      border: 1px solid var(--primary);
-      padding: 10px 16px;
-      border-radius: 10px;
-      z-index: 50;
-      display: none;
-    }
+    .card-back img.back-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.25; z-index: 0; }
+    .card-back > *:not(.back-img) { position: relative; z-index: 1; }
+    .back-text { font-size: var(--back-size); font-weight: 700; white-space: pre-line; line-height: 1.25; }
+    .back-link { font-size: calc(var(--back-size) - 1px); color: var(--accent-2); font-weight: 800; direction: ltr; }
+    .back-sn { font-size: 8px; opacity: 0.8; direction: ltr; }
+
+    @page { size: A4 portrait; margin: 5mm; }
     @media print {
-      header, .no-print, .logs-section { display: none !important; }
-      body { background: #fff; color: #000; }
-      .card { border: none; padding: 0; background: #fff; }
-      .voucher { break-inside: avoid; }
+      body { background: #fff; }
+      .sidebar, .drawer, .page-label { display: none; }
+      .preview-area { padding: 0; background: #fff; }
+      .page { margin: 0; padding: 0; box-shadow: none; page-break-after: always; }
+      .page:last-child { page-break-after: auto; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <span id="appTitle">سنابل ميكروتيك</span>
-      <span class="badge" id="bridgeStatus">جاري الفحص...</span>
-    </div>
-    <div class="actions">
-      <button id="langBtn" onclick="toggleLang()">English</button>
-      <button class="btn-accent" onclick="window.print()" id="printBtn">طباعة</button>
-    </div>
-  </header>
-
-  <main>
-    <section class="card no-print">
-      <h2 id="settingsTitle">إعدادات توليد الكروت</h2>
-      <div class="grid">
-        <label>
-          <span id="lblNetwork">اسم الشبكة / Hotspot</span>
-          <input id="networkName" type="text" value="Sanabel-WiFi" />
-        </label>
-        <label>
-          <span id="lblProfile">البروفايل (Profile)</span>
-          <input id="profileName" type="text" value="1Day-10M" />
-        </label>
-        <label>
-          <span id="lblPrice">السعر / الفئة</span>
-          <input id="priceVal" type="text" value="200 YER" />
-        </label>
-        <label>
-          <span id="lblCount">العدد</span>
-          <input id="countVal" type="number" min="1" max="500" value="12" />
-        </label>
-        <label>
-          <span id="lblLength">طول الكود</span>
-          <input id="codeLen" type="number" min="4" max="16" value="7" />
-        </label>
-        <label>
-          <span id="lblPrefix">بادئة (اختياري)</span>
-          <input id="prefixVal" type="text" value="SN-" />
-        </label>
+  <div class="app-wrap">
+    <aside class="sidebar">
+      <div class="topbar">
+        <button class="btn secondary" onclick="toggleLang()">🌐 AR / EN</button>
+        <button class="btn export" onclick="toggleDrawer('log')" id="btnLog">📜 السجل</button>
+        <button class="btn export" onclick="toggleDrawer('report')" id="btnReport">📊 التقارير</button>
       </div>
 
-      <div class="actions" style="margin-top: 14px;">
-        <button class="btn-primary" onclick="generateVouchers()" id="genBtn">توليد الكروت</button>
-        <button onclick="exportCSV()" id="csvBtn">تصدير CSV</button>
-        <button onclick="exportRSC()" id="rscBtn">تصدير سكربت .rsc</button>
-        <button onclick="exportReport()" id="reportBtn">تصدير تقرير</button>
-        <button class="btn-danger" onclick="clearLogs()" id="clearLogsBtn">مسح السجل</button>
-      </div>
-
-      <div class="stats">
-        <div class="stat">
-          <div id="lblStatGenerated">إجمالي الكروت المولدة</div>
-          <div class="val" id="statGenerated">0</div>
+      <div class="group">
+        <div class="group-title" data-i18n="secIdentity">الهوية والشعار والعروض</div>
+        <label><span data-i18n="netName">اسم الشبكة</span> <input id="net" value="شبكة المستقبل" oninput="render()"></label>
+        <div class="row-2">
+          <label><span data-i18n="price">الفئة/السعر</span> <input id="price" value="100 ريال" oninput="render()"></label>
+          <label><span data-i18n="package">الباقة</span> <input id="meta" value="500MB • 4 ساعات" oninput="render()"></label>
         </div>
-        <div class="stat">
-          <div id="lblStatBatches">عدد الدفعات</div>
-          <div class="val" id="statBatches">0</div>
+        <label><span data-i18n="profile">اسم البروفايل في MikroTik</span> <input id="profileName" value="default"></label>
+        <label><span data-i18n="uploadLogo">رفع شعار الشبكة</span> <input id="logoFile" type="file" accept="image/*" onchange="loadImage(event, 'logo')"></label>
+        <button class="btn secondary" onclick="clearImage('logo')" data-i18n="removeLogo">إزالة الشعار</button>
+        <label class="check-row"><input id="hidePrice" type="checkbox" onchange="render()"> <span data-i18n="hidePrice">إخفاء شارة السعر</span></label>
+        <label class="check-row"><input id="showPromo" type="checkbox" onchange="render()"> <span data-i18n="showPromo">تفعيل ملاحظات/عروض وتخفيضات</span></label>
+        <label><span data-i18n="promoText">نص العرض أو التخفيض</span> <input id="promoText" value="عرض خاص: 20% إضافي" oninput="render()"></label>
+      </div>
+
+      <div class="group">
+        <div class="group-title" data-i18n="secFonts">الخطوط وأحجامها وألوانها وتنسيقها</div>
+        <div class="row-2">
+          <label><span data-i18n="fontUi">نوع خط النصوص</span>
+            <select id="fontUi" onchange="render()">
+              <option value="Tahoma, Arial, sans-serif">Tahoma</option>
+              <option value="'Cairo', Tahoma, sans-serif">Cairo</option>
+              <option value="'Tajawal', Tahoma, sans-serif">Tajawal</option>
+              <option value="Arial, sans-serif">Arial</option>
+              <option value="'Segoe UI', Tahoma, sans-serif">Segoe UI</option>
+              <option value="Georgia, serif">Georgia</option>
+            </select>
+          </label>
+          <label><span data-i18n="fontCode">خط الكود والتسلسل</span>
+            <select id="fontCode" onchange="render()">
+              <option value="'Courier New', monospace">Courier New</option>
+              <option value="Consolas, monospace">Consolas</option>
+              <option value="Tahoma, monospace">Tahoma</option>
+            </select>
+          </label>
         </div>
-        <div class="stat">
-          <div id="lblStatExports">عمليات التصدير</div>
-          <div class="val" id="statExports">0</div>
+        <label><span data-i18n="customFont">رفع خط مخصص (.ttf / .otf / .woff2)</span>
+          <input id="customFont" type="file" accept=".ttf,.otf,.woff,.woff2" onchange="loadCustomFont(event)">
+        </label>
+        <div class="row-3">
+          <label><span data-i18n="weight">السمك</span>
+            <select id="fontWeight" onchange="render()">
+              <option value="400">400</option>
+              <option value="600">600</option>
+              <option value="800" selected>800</option>
+              <option value="900">900</option>
+            </select>
+          </label>
+          <label><span data-i18n="align">المحاذاة</span>
+            <select id="textAlign" onchange="render()">
+              <option value="right">Right / يمين</option>
+              <option value="center">Center / وسط</option>
+              <option value="left">Left / يسار</option>
+            </select>
+          </label>
+          <label><span data-i18n="case">حالة الكود</span>
+            <select id="codeTransform" onchange="render()">
+              <option value="uppercase">ABC</option>
+              <option value="lowercase">abc</option>
+              <option value="none">As-is</option>
+            </select>
+          </label>
+        </div>
+        <div class="row-2">
+          <label class="check-row"><input id="isItalic" type="checkbox" onchange="render()"> <span>Italic</span></label>
+          <label class="check-row"><input id="isUnderline" type="checkbox" onchange="render()"> <span>Underline</span></label>
+        </div>
+        <div class="row-3">
+          <label><span data-i18n="spacing">تباعد الكود</span> <input id="codeSpacing" type="number" step="0.2" value="0.8" min="0" max="5" oninput="render()"></label>
+          <label><span data-i18n="lineH">تباعد الأسطر</span> <input id="lineH" type="number" step="0.1" value="1.25" min="1" max="2" oninput="render()"></label>
+          <label><span data-i18n="codeSize">حجم الكود</span> <input id="codeSize" type="number" value="13" min="8" max="24" oninput="render()"></label>
+        </div>
+        <div class="row-3">
+          <label><span data-i18n="titleSize">حجم الاسم</span> <input id="titleSize" type="number" value="11" min="8" max="20" oninput="render()"></label>
+          <label><span data-i18n="metaSize">حجم الباقة</span> <input id="metaSize" type="number" value="8.5" step="0.5" min="6" max="16" oninput="render()"></label>
+          <label><span data-i18n="serialSize">حجم التسلسل</span> <input id="serialSize" type="number" value="9" min="7" max="16" oninput="render()"></label>
+        </div>
+        <div class="row-2">
+          <label><span data-i18n="promoSize">حجم العرض</span> <input id="promoSize" type="number" value="7.5" step="0.5" min="6" max="14" oninput="render()"></label>
+          <label><span data-i18n="priceSize">حجم السعر</span> <input id="priceSize" type="number" value="8" step="0.5" min="6" max="14" oninput="render()"></label>
+        </div>
+        <div class="row-3">
+          <label><span data-i18n="titleColor">لون الاسم</span> <input id="titleColor" type="color" value="#115e59" oninput="render()"></label>
+          <label><span data-i18n="metaColor">لون الباقة</span> <input id="metaColor" type="color" value="#334155" oninput="render()"></label>
+          <label><span data-i18n="promoColor">لون العرض</span> <input id="promoColor" type="color" value="#92400e" oninput="render()"></label>
+        </div>
+        <div class="row-3">
+          <label><span data-i18n="codeColor">لون الكود</span> <input id="codeColor" type="color" value="#000000" oninput="render()"></label>
+          <label><span data-i18n="serialColor">لون التسلسل</span> <input id="serialColor" type="color" value="#0f172a" oninput="render()"></label>
+          <label><span data-i18n="priceColor">لون السعر</span> <input id="priceColor" type="color" value="#ffffff" oninput="render()"></label>
         </div>
       </div>
-    </section>
 
-    <section class="card">
-      <h2 id="previewTitle">معاينة الكروت</h2>
-      <div class="cards-grid" id="cardsGrid"></div>
-    </section>
-
-    <section class="card logs-section">
-      <h2 id="logsTitle">سجل العمليات والتقارير</h2>
-      <div style="overflow-x:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th id="thTime">الوقت</th>
-              <th id="thAction">العملية</th>
-              <th id="thDetails">التفاصيل</th>
-            </tr>
-          </thead>
-          <tbody id="logsBody"></tbody>
-        </table>
+      <div class="group">
+        <div class="group-title" data-i18n="secCards">نظام الكروت والتشفير والترقيم</div>
+        <label><span data-i18n="cardMode">نوع الكرت (نظام الدخول)</span>
+          <select id="cardMode" onchange="render()">
+            <option value="voucher">Voucher</option>
+            <option value="manual_up">Manual User/Pass</option>
+            <option value="auto_up">Auto User/Pass</option>
+            <option value="same_up">Same User=Pass</option>
+          </select>
+        </label>
+        <div class="row-2">
+          <label><span data-i18n="cipher">تشفير الكود</span>
+            <select id="cipher" onchange="render()">
+              <option value="alnum">A-Z + 0-9</option>
+              <option value="digits">0-9</option>
+              <option value="alpha">A-Z</option>
+            </select>
+          </label>
+          <label><span data-i18n="codeLen">طول الكود (7 - 20)</span>
+            <input id="codeLen" type="number" value="8" min="7" max="20" oninput="clampLen(); render()">
+          </label>
+        </div>
+        <div class="row-3">
+          <label><span data-i18n="from">من</span> <input id="rangeStart" type="number" value="1" min="0" max="9999" oninput="render()"></label>
+          <label><span data-i18n="to">إلى</span> <input id="rangeEnd" type="number" value="9999" min="1" max="9999" oninput="render()"></label>
+          <label><span data-i18n="pos">موضع الترقيم</span>
+            <select id="rangePos" onchange="render()">
+              <option value="none">None</option>
+              <option value="start">Start</option>
+              <option value="middle" selected>Middle</option>
+              <option value="end">End</option>
+            </select>
+          </label>
+        </div>
+        <div class="row-2">
+          <label><span data-i18n="count">عدد الكروت</span> <input id="count" type="number" value="12" min="1" max="400" oninput="render()"></label>
+          <label><span data-i18n="prefix">بادئة التسلسل</span> <input id="prefix" value="SN-" oninput="render()"></label>
+        </div>
       </div>
-    </section>
-  </main>
 
-  <div class="toast" id="toast"></div>
+      <div class="group">
+        <div class="group-title" data-i18n="secShape">الشكل والأبعاد والحواف والألوان</div>
+        <div class="row-2">
+          <label><span data-i18n="shape">الشكل الهندسي</span>
+            <select id="shape" onchange="render()">
+              <option value="shape-classic">Classic</option>
+              <option value="shape-ribbon">Ribbon</option>
+              <option value="shape-cut">Cut</option>
+              <option value="shape-double">Double</option>
+            </select>
+          </label>
+          <label><span data-i18n="cols">الأعمدة</span> <input id="cols" type="number" value="2" min="1" max="4" oninput="render()"></label>
+        </div>
+        <div class="row-3">
+          <label>W (mm) <input id="cardW" type="number" value="96" min="50" max="195" oninput="render()"></label>
+          <label>H (mm) <input id="cardH" type="number" value="30" min="20" max="90" oninput="render()"></label>
+          <label>R (px) <input id="radius" type="number" value="6" min="0" max="30" oninput="render()"></label>
+        </div>
+        <div class="row-2">
+          <label><span data-i18n="cardBg">لون الكرت</span> <input id="cardBg" type="color" value="#ffffff" oninput="render()"></label>
+          <label><span data-i18n="accent">اللون الأساسي</span> <input id="accent" type="color" value="#0f766e" oninput="render()"></label>
+        </div>
+        <div class="row-2">
+          <label><span data-i18n="scratchBg">منطقة الخدش</span> <input id="scratchBg" type="color" value="#cbd5e1" oninput="render()"></label>
+          <label><span data-i18n="serialBg">مستطيل التسلسل</span> <input id="serialBg" type="color" value="#e2e8f0" oninput="render()"></label>
+        </div>
+        <label class="check-row"><input id="noScratchBorder" type="checkbox" onchange="render()"> <span data-i18n="lightScratch">نمط خدش خفيف بدون إطار صلب</span></label>
+      </div>
+
+      <div class="group">
+        <div class="group-title" data-i18n="secPos">موضع الكود والرقم التسلسلي</div>
+        <label><span data-i18n="layout">اتجاه التوزيع</span>
+          <select id="layout" onchange="render()">
+            <option value="horizontal">Horizontal</option>
+            <option value="vertical">Vertical</option>
+          </select>
+        </label>
+        <div class="row-3">
+          <button class="btn secondary" onclick="nudge('code', 0, -2)">Code ↑</button>
+          <button class="btn secondary" onclick="nudge('code', 0, 2)">Code ↓</button>
+          <button class="btn secondary" onclick="nudge('code', -2, 0)">Code ←</button>
+        </div>
+        <div class="row-3">
+          <button class="btn secondary" onclick="nudge('serial', 0, -2)">S/N ↑</button>
+          <button class="btn secondary" onclick="nudge('serial', 0, 2)">S/N ↓</button>
+          <button class="btn secondary" onclick="nudge('serial', -2, 0)">S/N ←</button>
+        </div>
+        <button class="btn warn" onclick="resetOffsets()" data-i18n="resetPos">إعادة ضبط المواقع</button>
+      </div>
+
+      <div class="group">
+        <div class="group-title" data-i18n="secBack">تصميم وطباعة خلف الكرت (اختياري)</div>
+        <label class="check-row"><input id="enableBack" type="checkbox" onchange="render()"> <span data-i18n="enableBack">تفعيل طباعة خلف الكرت</span></label>
+        <label><span data-i18n="backText">ملاحظات / تعليمات الخلف</span> <textarea id="backText" oninput="render()">أدخل رمز الكرت في صفحة الدخول
+للدعم الفني تواصل معنا</textarea></label>
+        <label><span data-i18n="backLink">رابط (موقع / واتساب)</span> <input id="backLink" value="https://wa.me/967700000000" oninput="render()"></label>
+        <label><span data-i18n="backImg">صورة خلفية للوجه الخلفي</span> <input id="backImgFile" type="file" accept="image/*" onchange="loadImage(event, 'back')"></label>
+        <div class="row-3">
+          <label><span data-i18n="cardBg">خلفية</span> <input id="backBg" type="color" value="#f8fafc" oninput="render()"></label>
+          <label><span data-i18n="text">نص</span> <input id="backColor" type="color" value="#0f172a" oninput="render()"></label>
+          <label><span data-i18n="size">حجم px</span> <input id="backSize" type="number" value="10" min="7" max="18" oninput="render()"></label>
+        </div>
+        <label><span data-i18n="align">محاذاة الخلف</span>
+          <select id="backAlign" onchange="render()">
+            <option value="center">Center</option>
+            <option value="right">Right</option>
+            <option value="left">Left</option>
+          </select>
+        </label>
+        <button class="btn secondary" onclick="clearImage('back')" data-i18n="removeBack">إزالة صورة الخلف</button>
+      </div>
+
+      <div class="group">
+        <div class="group-title" data-i18n="secActions">التوليد والطباعة والتصدير لـ MikroTik</div>
+        <button class="btn" onclick="generateAndLog('GENERATE')" data-i18n="generateLog">توليد وتسجيل الدُفعة</button>
+        <button class="btn secondary" onclick="printAndLog()" data-i18n="print">طباعة / حفظ PDF</button>
+        <div class="row-2">
+          <button class="btn export" onclick="exportCSV()" data-i18n="exportCsv">تصدير CSV</button>
+          <button class="btn export" onclick="exportRSC()" data-i18n="exportRsc">تصدير سكربت .rsc</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="preview-area">
+      <section id="drawer-log" class="drawer">
+        <div class="drawer-head">
+          <strong id="logTitle">سجل حركة الكروت</strong>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn export" onclick="exportLogsCSV()">تصدير السجل CSV</button>
+            <button class="btn danger" onclick="clearLogs()">مسح السجل</button>
+          </div>
+        </div>
+        <div class="log-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الوقت</th>
+                <th>العملية</th>
+                <th>العدد</th>
+                <th>الفئة</th>
+                <th>النظام</th>
+                <th>التسلسل</th>
+              </tr>
+            </thead>
+            <tbody id="logBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="drawer-report" class="drawer">
+        <div class="drawer-head">
+          <strong id="reportTitle">التقارير والإحصائيات</strong>
+          <button class="btn export" onclick="exportReportText()">تصدير التقرير TXT</button>
+        </div>
+        <div class="stats-grid" id="statsGrid"></div>
+        <div class="log-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الفئة / السعر</th>
+                <th>عدد الدُفعات</th>
+                <th>إجمالي الكروت</th>
+              </tr>
+            </thead>
+            <tbody id="reportBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div id="pages"></div>
+    </main>
+  </div>
 
   <script>
-    const STORAGE_KEY = "mikrotik_cards_state_v1";
-    let lang = "ar";
-    let currentVouchers = [];
-    let state = {
-      generatedTotal: 0,
-      batchesCount: 0,
-      exportsCount: 0,
-      logs: []
-    };
-
-    const i18n = {
+    const I18N = {
       ar: {
-        dir: "rtl",
-        appTitle: "سنابل ميكروتيك",
-        langBtn: "English",
-        printBtn: "طباعة",
-        settingsTitle: "إعدادات توليد الكروت",
-        lblNetwork: "اسم الشبكة / Hotspot",
-        lblProfile: "البروفايل (Profile)",
-        lblPrice: "السعر / الفئة",
-        lblCount: "العدد",
-        lblLength: "طول الكود",
-        lblPrefix: "بادئة (اختياري)",
-        genBtn: "توليد الكروت",
-        csvBtn: "تصدير CSV",
-        rscBtn: "تصدير سكربت .rsc",
-        reportBtn: "تصدير تقرير",
-        clearLogsBtn: "مسح السجل",
-        lblStatGenerated: "إجمالي الكروت المولدة",
-        lblStatBatches: "عدد الدفعات",
-        lblStatExports: "عمليات التصدير",
-        previewTitle: "معاينة الكروت",
-        logsTitle: "سجل العمليات والتقارير",
-        thTime: "الوقت",
-        thAction: "العملية",
-        thDetails: "التفاصيل",
-        bridgeNative: "AndroidBridge متصل",
-        bridgeWeb: "وضع المتصفح",
-        generatedMsg: "تم توليد {n} كرت بنجاح",
-        needCardsMsg: "قم بتوليد الكروت أولاً",
-        exportedMsg: "تم تجهيز الملف: {f}",
-        clearedMsg: "تم مسح السجل"
+        secIdentity: "الهوية والشعار والعروض", netName: "اسم الشبكة", price: "الفئة/السعر", package: "الباقة",
+        profile: "اسم البروفايل في MikroTik", uploadLogo: "رفع شعار الشبكة", removeLogo: "إزالة الشعار",
+        hidePrice: "إخفاء شارة السعر", showPromo: "تفعيل ملاحظات/عروض وتخفيضات", promoText: "نص العرض أو التخفيض",
+        secFonts: "الخطوط وأحجامها وألوانها وتنسيقها", fontUi: "نوع خط النصوص", fontCode: "خط الكود والتسلسل",
+        customFont: "رفع خط مخصص (.ttf / .otf / .woff2)", weight: "السمك", align: "المحاذاة", case: "حالة الكود",
+        spacing: "تباعد الكود", lineH: "تباعد الأسطر", codeSize: "حجم الكود", titleSize: "حجم الاسم",
+        metaSize: "حجم الباقة", serialSize: "حجم التسلسل", promoSize: "حجم العرض", priceSize: "حجم السعر",
+        titleColor: "لون الاسم", metaColor: "لون الباقة", promoColor: "لون العرض", codeColor: "لون الكود",
+        serialColor: "لون التسلسل", priceColor: "لون السعر", secCards: "نظام الكروت والتشفير والترقيم",
+        cardMode: "نوع الكرت (نظام الدخول)", cipher: "تشفير الكود", codeLen: "طول الكود (7 - 20)",
+        from: "من", to: "إلى", pos: "موضع الترقيم", count: "عدد الكروت", prefix: "بادئة التسلسل",
+        secShape: "الشكل والأبعاد والحواف والألوان", shape: "الشكل الهندسي", cols: "الأعمدة",
+        cardBg: "لون الكرت", accent: "اللون الأساسي", scratchBg: "منطقة الخدش", serialBg: "مستطيل التسلسل",
+        lightScratch: "نمط خدش خفيف بدون إطار صلب", secPos: "موضع الكود والرقم التسلسلي", layout: "اتجاه التوزيع",
+        resetPos: "إعادة ضبط المواقع", secBack: "تصميم وطباعة خلف الكرت (اختياري)", enableBack: "تفعيل طباعة خلف الكرت",
+        backText: "ملاحظات / تعليمات الخلف", backLink: "رابط (موقع / واتساب)", backImg: "صورة خلفية للوجه الخلفي",
+        text: "نص", size: "حجم px", removeBack: "إزالة صورة الخلف", secActions: "التوليد والطباعة والتصدير لـ MikroTik",
+        generateLog: "توليد وتسجيل الدُفعة", print: "طباعة / حفظ PDF", exportCsv: "تصدير CSV", exportRsc: "تصدير سكربت .rsc",
+        logBtn: "📜 السجل", reportBtn: "📊 التقارير", logTitle: "سجل حركة الكروت", reportTitle: "التقارير والإحصائيات",
+        frontPage: "الوجه الأمامي", backPage: "الوجه الخلفي", page: "صفحة"
       },
       en: {
-        dir: "ltr",
-        appTitle: "Sanabel MikroTik",
-        langBtn: "العربية",
-        printBtn: "Print",
-        settingsTitle: "Voucher Generation Settings",
-        lblNetwork: "Network / Hotspot Name",
-        lblProfile: "Profile",
-        lblPrice: "Price / Tier",
-        lblCount: "Quantity",
-        lblLength: "Code Length",
-        lblPrefix: "Prefix (optional)",
-        genBtn: "Generate Vouchers",
-        csvBtn: "Export CSV",
-        rscBtn: "Export .rsc Script",
-        reportBtn: "Export Report",
-        clearLogsBtn: "Clear Logs",
-        lblStatGenerated: "Total Vouchers Generated",
-        lblStatBatches: "Batches",
-        lblStatExports: "Exports",
-        previewTitle: "Voucher Preview",
-        logsTitle: "Activity Logs & Reports",
-        thTime: "Time",
-        thAction: "Action",
-        thDetails: "Details",
-        bridgeNative: "AndroidBridge Ready",
-        bridgeWeb: "Browser Mode",
-        generatedMsg: "Generated {n} vouchers",
-        needCardsMsg: "Generate vouchers first",
-        exportedMsg: "File prepared: {f}",
-        clearedMsg: "Logs cleared"
+        secIdentity: "Identity, Logo & Offers", netName: "Network Name", price: "Tier / Price", package: "Plan",
+        profile: "MikroTik Profile", uploadLogo: "Upload Network Logo", removeLogo: "Remove Logo",
+        hidePrice: "Hide Price Badge", showPromo: "Enable Offers / Discounts", promoText: "Offer / Discount Text",
+        secFonts: "Fonts, Sizes, Colors & Style", fontUi: "UI Font", fontCode: "Code Font",
+        customFont: "Upload Custom Font (.ttf/.otf/.woff2)", weight: "Weight", align: "Align", case: "Case",
+        spacing: "Spacing", lineH: "Line Height", codeSize: "Code Size", titleSize: "Title Size",
+        metaSize: "Plan Size", serialSize: "Serial Size", promoSize: "Offer Size", priceSize: "Price Size",
+        titleColor: "Title Color", metaColor: "Plan Color", promoColor: "Offer Color", codeColor: "Code Color",
+        serialColor: "Serial Color", priceColor: "Price Color", secCards: "Card System, Cipher & Range",
+        cardMode: "Login Mode", cipher: "Cipher", codeLen: "Code Length (7 - 20)",
+        from: "From", to: "To", pos: "Range Position", count: "Card Count", prefix: "Serial Prefix",
+        secShape: "Shape, Dimensions, Radius & Colors", shape: "Shape", cols: "Columns",
+        cardBg: "Card BG", accent: "Accent", scratchBg: "Scratch BG", serialBg: "Serial BG",
+        lightScratch: "Light scratch style without solid border", secPos: "Code & Serial Position", layout: "Layout",
+        resetPos: "Reset Positions", secBack: "Card Back Design (Optional)", enableBack: "Enable Back Printing",
+        backText: "Back Notes / Instructions", backLink: "Link (Site / WhatsApp)", backImg: "Back Background Image",
+        text: "Text", size: "Size px", removeBack: "Remove Back Image", secActions: "Generate, Print & Export MikroTik",
+        generateLog: "Generate & Log Batch", print: "Print / Save PDF", exportCsv: "Export CSV", exportRsc: "Export .rsc Script",
+        logBtn: "📜 History", reportBtn: "📊 Reports", logTitle: "Card Movement Log", reportTitle: "Reports & Analytics",
+        frontPage: "Front Side", backPage: "Back Side", page: "Page"
       }
     };
 
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.style.display = "block";
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => { el.style.display = "none"; }, 2800);
-    }
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) state = Object.assign(state, JSON.parse(raw));
-      } catch (_) {}
-    }
-
-    function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
-    }
-
-    function addLog(action, details) {
-      const now = new Date().toLocaleString(lang === "ar" ? "ar-YE" : "en-US");
-      state.logs.unshift({ time: now, action, details });
-      state.logs = state.logs.slice(0, 100);
-      saveState();
-      renderLogs();
-    }
-
-    function renderStats() {
-      document.getElementById("statGenerated").textContent = state.generatedTotal;
-      document.getElementById("statBatches").textContent = state.batchesCount;
-      document.getElementById("statExports").textContent = state.exportsCount;
-    }
-
-    function renderLogs() {
-      const tbody = document.getElementById("logsBody");
-      tbody.innerHTML = state.logs.map(row =>
-        `<tr><td>${escapeHtml(row.time)}</td><td>${escapeHtml(row.action)}</td><td>${escapeHtml(row.details)}</td></tr>`
-      ).join("");
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function randomCode(len) {
-      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      let out = "";
-      for (let i = 0; i < len; i++) {
-        out += chars[Math.floor(Math.random() * chars.length)];
-      }
-      return out;
-    }
-
-    function generateVouchers() {
-      const network = document.getElementById("networkName").value.trim() || "Hotspot";
-      const profile = document.getElementById("profileName").value.trim() || "default";
-      const price = document.getElementById("priceVal").value.trim() || "-";
-      const count = Math.max(1, Math.min(500, parseInt(document.getElementById("countVal").value, 10) || 10));
-      const len = Math.max(4, Math.min(16, parseInt(document.getElementById("codeLen").value, 10) || 7));
-      const prefix = document.getElementById("prefixVal").value.trim();
-
-      const seen = new Set();
-      currentVouchers = [];
-      for (let i = 0; i < count; i++) {
-        let code = prefix + randomCode(len);
-        while (seen.has(code)) code = prefix + randomCode(len);
-        seen.add(code);
-        currentVouchers.push({ code, network, profile, price });
-      }
-
-      state.generatedTotal += currentVouchers.length;
-      state.batchesCount += 1;
-      saveState();
-      renderStats();
-      renderVouchers();
-      addLog(lang === "ar" ? "توليد" : "Generate", `${currentVouchers.length} (${profile})`);
-      showToast(i18n[lang].generatedMsg.replace("{n}", currentVouchers.length));
-    }
-
-    function renderVouchers() {
-      const grid = document.getElementById("cardsGrid");
-      grid.innerHTML = currentVouchers.map((v, idx) => `
-        <div class="voucher">
-          <div class="voucher-head">
-            <span>${escapeHtml(v.network)}</span>
-            <span>#${idx + 1}</span>
-          </div>
-          <div class="voucher-code">${escapeHtml(v.code)}</div>
-          <div class="voucher-meta">
-            <span>${escapeHtml(v.profile)}</span>
-            <span>${escapeHtml(v.price)}</span>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function saveOutput(filename, content) {
-      if (window.AndroidBridge && typeof window.AndroidBridge.saveFile === "function") {
-        window.AndroidBridge.saveFile(filename, content);
-      } else {
-        const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = filename;
-        a.click();
-        URL.revokeObjectURL(url);
-      }
-      state.exportsCount += 1;
-      saveState();
-      renderStats();
-      addLog(lang === "ar" ? "تصدير" : "Export", filename);
-      showToast(i18n[lang].exportedMsg.replace("{f}", filename));
-    }
-
-    function exportCSV() {
-      if (!currentVouchers.length) return showToast(i18n[lang].needCardsMsg);
-      const lines = ["code,password,profile,price,network"];
-      currentVouchers.forEach(v => {
-        lines.push(`${v.code},${v.code},"${v.profile}","${v.price}","${v.network}"`);
-      });
-      saveOutput(`mikrotik_vouchers_${Date.now()}.csv`, "\uFEFF" + lines.join("\n"));
-    }
-
-    function exportRSC() {
-      if (!currentVouchers.length) return showToast(i18n[lang].needCardsMsg);
-      const lines = ["/ip hotspot user"];
-      currentVouchers.forEach(v => {
-        lines.push(`add name="${v.code}" password="${v.code}" profile="${v.profile}" comment="${v.price}"`);
-      });
-      saveOutput(`mikrotik_import_${Date.now()}.rsc`, lines.join("\n") + "\n");
-    }
-
-    function exportReport() {
-      const lines = [
-        "Sanabel MikroTik - Report",
-        `Generated Total: ${state.generatedTotal}`,
-        `Batches: ${state.batchesCount}`,
-        `Exports: ${state.exportsCount}`,
-        "--- Logs ---",
-        ...state.logs.map(l => `[${l.time}] ${l.action}: ${l.details}`)
-      ];
-      saveOutput(`mikrotik_report_${Date.now()}.txt`, lines.join("\n"));
-    }
-
-    function clearLogs() {
-      state.logs = [];
-      saveState();
-      renderLogs();
-      showToast(i18n[lang].clearedMsg);
-    }
-
-    function applyLang() {
-      const t = i18n[lang];
-      document.documentElement.lang = lang;
-      document.documentElement.dir = t.dir;
-      Object.keys(t).forEach(key => {
-        const el = document.getElementById(key);
-        if (el && key !== "dir") el.textContent = t[key];
-      });
-      const hasBridge = !!(window.AndroidBridge && typeof window.AndroidBridge.saveFile === "function");
-      document.getElementById("bridgeStatus").textContent = hasBridge ? t.bridgeNative : t.bridgeWeb;
-    }
+    const LOG_KEY = "mikrotik_cards_logs_v1";
+    const SETS = {
+      digits: "0123456789",
+      alpha: "ABCDEFGHJKLMNPQRSTUVWXYZ",
+      alnum: "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+    };
+    let lang = "ar";
+    let images = { logo: "", back: "" };
+    let offsets = { codeX: 0, codeY: 0, serialX: 0, serialY: 0 };
+    let lastBatch = [];
 
     function toggleLang() {
       lang = lang === "ar" ? "en" : "ar";
-      applyLang();
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      applyI18N();
+      render(false);
+    }
+    function applyI18N() {
+      const dict = I18N[lang];
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const k = el.getAttribute("data-i18n");
+        if (dict[k]) el.textContent = dict[k];
+      });
+      document.getElementById("btnLog").textContent = dict.logBtn;
+      document.getElementById("btnReport").textContent = dict.reportBtn;
+      document.getElementById("logTitle").textContent = dict.logTitle;
+      document.getElementById("reportTitle").textContent = dict.reportTitle;
+    }
+    function toggleDrawer(which) {
+      const logEl = document.getElementById("drawer-log");
+      const repEl = document.getElementById("drawer-report");
+      if (which === "log") {
+        logEl.classList.toggle("open");
+        repEl.classList.remove("open");
+        renderLogs();
+      } else {
+        repEl.classList.toggle("open");
+        logEl.classList.remove("open");
+        renderReport();
+      }
+    }
+    function getLogs() {
+      try { return JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); }
+      catch { return []; }
+    }
+    function saveLogs(logs) {
+      localStorage.setItem(LOG_KEY, JSON.stringify(logs.slice(0, 200)));
+    }
+    function addLog(action) {
+      const count = Math.max(1, +document.getElementById("count").value || 12);
+      const price = document.getElementById("price").value || "-";
+      const mode = document.getElementById("cardMode").value;
+      const prefix = document.getElementById("prefix").value || "SN-";
+      const serialRange = `${prefix}00001..${prefix}${String(count).padStart(5, "0")}`;
+      const logs = getLogs();
+      logs.unshift({
+        time: new Date().toLocaleString(lang === "ar" ? "ar-EG" : "en-US"),
+        action,
+        count,
+        price,
+        mode,
+        serialRange
+      });
+      saveLogs(logs);
       renderLogs();
+      renderReport();
+    }
+    function clearLogs() {
+      localStorage.removeItem(LOG_KEY);
+      renderLogs();
+      renderReport();
+    }
+    function renderLogs() {
+      const logs = getLogs();
+      const body = document.getElementById("logBody");
+      body.innerHTML = logs.length ? logs.map((l, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${l.time}</td>
+          <td>${l.action}</td>
+          <td>${l.count}</td>
+          <td>${l.price}</td>
+          <td>${l.mode}</td>
+          <td dir="ltr">${l.serialRange}</td>
+        </tr>
+      `).join("") : `<tr><td colspan="7">${lang === "ar" ? "لا يوجد سجل بعد" : "No history yet"}</td></tr>`;
+    }
+    function renderReport() {
+      const logs = getLogs();
+      const totalBatches = logs.length;
+      const totalCards = logs.reduce((sum, l) => sum + (+l.count || 0), 0);
+      const exportsCount = logs.filter(l => String(l.action).includes("CSV") || String(l.action).includes("RSC")).length;
+      const lastSerial = logs[0]?.serialRange || "-";
+
+      document.getElementById("statsGrid").innerHTML = `
+        <div class="stat-card"><div class="stat-val">${totalBatches}</div><div class="stat-lbl">${lang === "ar" ? "عدد الدُفعات" : "Batches"}</div></div>
+        <div class="stat-card"><div class="stat-val">${totalCards}</div><div class="stat-lbl">${lang === "ar" ? "إجمالي الكروت" : "Total Cards"}</div></div>
+        <div class="stat-card"><div class="stat-val">${exportsCount}</div><div class="stat-lbl">${lang === "ar" ? "عمليات التصدير" : "Exports"}</div></div>
+        <div class="stat-card"><div class="stat-val" style="font-size:12px" dir="ltr">${lastSerial}</div><div class="stat-lbl">${lang === "ar" ? "آخر تسلسل" : "Last Serial"}</div></div>
+      `;
+
+      const byPrice = {};
+      for (const l of logs) {
+        if (!byPrice[l.price]) byPrice[l.price] = { batches: 0, cards: 0 };
+        byPrice[l.price].batches += 1;
+        byPrice[l.price].cards += (+l.count || 0);
+      }
+      const entries = Object.entries(byPrice);
+      document.getElementById("reportBody").innerHTML = entries.length ? entries.map(([p, v]) => `
+        <tr><td>${p}</td><td>${v.batches}</td><td>${v.cards}</td></tr>
+      `).join("") : `<tr><td colspan="3">${lang === "ar" ? "لا توجد بيانات" : "No report data"}</td></tr>`;
+    }
+    function exportLogsCSV() {
+      const logs = getLogs();
+      const rows = ["index,time,action,count,price,mode,serial_range"];
+      logs.forEach((l, i) => rows.push(`${i + 1},"${l.time}",${l.action},${l.count},"${l.price}",${l.mode},"${l.serialRange}"`));
+      downloadText("mikrotik-history.csv", rows.join("\n"), "text/csv;charset=utf-8");
+    }
+    function exportReportText() {
+      const logs = getLogs();
+      const totalCards = logs.reduce((s, l) => s + (+l.count || 0), 0);
+      const txt = [
+        `MikroTik Cards Report (${new Date().toISOString()})`,
+        `Total Batches: ${logs.length}`,
+        `Total Cards: ${totalCards}`,
+        ...logs.map((l, i) => `${i + 1}. [${l.time}] ${l.action} | ${l.count} | ${l.price} | ${l.serialRange}`)
+      ].join("\n");
+      downloadText("mikrotik-report.txt", txt, "text/plain;charset=utf-8");
     }
 
-    loadState();
-    applyLang();
-    renderStats();
+    function clampLen() {
+      const el = document.getElementById("codeLen");
+      let v = +el.value || 8;
+      if (v < 7) v = 7;
+      if (v > 20) v = 20;
+      el.value = v;
+    }
+    function loadImage(e, key) {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { images[key] = r.result; render(false); };
+      r.readAsDataURL(f);
+    }
+    function clearImage(key) {
+      images[key] = "";
+      document.getElementById(key === "logo" ? "logoFile" : "backImgFile").value = "";
+      render(false);
+    }
+    async function loadCustomFont(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const buf = await file.arrayBuffer();
+      const fontName = "CustomUserFont";
+      const fontFace = new FontFace(fontName, buf);
+      await fontFace.load();
+      document.fonts.add(fontFace);
+      const sel = document.getElementById("fontUi");
+      if (![...sel.options].some(o => o.value === fontName)) {
+        const opt = document.createElement("option");
+        opt.value = fontName;
+        opt.textContent = file.name;
+        sel.appendChild(opt);
+      }
+      sel.value = fontName;
+      render(false);
+    }
+    function nudge(target, dx, dy) {
+      if (target === "code") { offsets.codeX += dx; offsets.codeY += dy; }
+      else { offsets.serialX += dx; offsets.serialY += dy; }
+      render(false);
+    }
+    function resetOffsets() {
+      offsets = { codeX: 0, codeY: 0, serialX: 0, serialY: 0 };
+      render(false);
+    }
+    function randFromSet(pool, n) {
+      let s = "";
+      for (let i = 0; i < n; i++) s += pool[Math.floor(Math.random() * pool.length)];
+      return s;
+    }
+    function buildCode(index, length, cipher, startR, endR, pos) {
+      const pool = SETS[cipher] || SETS.alnum;
+      const span = Math.max(1, endR - startR + 1);
+      const numVal = startR + (index % span);
+      const width = Math.min(4, String(endR).length);
+      const tag = pos === "none" ? "" : String(numVal).padStart(width, "0");
+
+      if (!tag || tag.length >= length) return randFromSet(pool, length).slice(0, length);
+      const rem = length - tag.length;
+      if (pos === "start") return tag + randFromSet(pool, rem);
+      if (pos === "end") return randFromSet(pool, rem) + tag;
+      const left = Math.floor(rem / 2);
+      return randFromSet(pool, left) + tag + randFromSet(pool, rem - left);
+    }
+    function buildCredentials(mode, i, len, cipher, startR, endR, pos) {
+      if (mode === "manual_up") {
+        return { user: "", pass: "", html: `<div class="cred-line">User: <span class="empty-slot"></span></div><div class="cred-line">Pass: <span class="empty-slot"></span></div>` };
+      }
+      const code = buildCode(i, len, cipher, startR, endR, pos);
+      if (mode === "same_up") {
+        return { user: code, pass: code, html: `<div class="cred-line">U/P: <strong>${code}</strong></div>` };
+      }
+      if (mode === "auto_up") {
+        const pass = buildCode(i + 7919, len, cipher, startR, endR, pos);
+        return { user: code, pass, html: `<div class="cred-line">User: <strong>${code}</strong></div><div class="cred-line">Pass: <strong>${pass}</strong></div>` };
+      }
+      return { user: code, pass: code, html: `<div class="scratch-tag">SCRATCH</div><div class="code-txt">${code}</div>` };
+    }
+    function downloadText(filename, content, mime) {
+      if (window.AndroidBridge && typeof window.AndroidBridge.saveFile === "function") {
+        window.AndroidBridge.saveFile(filename, content);
+        return;
+      }
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+    function exportCSV() {
+      const profile = document.getElementById("profileName").value || "default";
+      const rows = ["serial,username,password,profile"];
+      for (const it of lastBatch) rows.push(`${it.serial},${it.user},${it.pass},${profile}`);
+      downloadText("mikrotik-cards.csv", rows.join("\n"), "text/csv;charset=utf-8");
+      addLog("EXPORT_CSV");
+    }
+    function exportRSC() {
+      const profile = document.getElementById("profileName").value || "default";
+      const lines = ["/ip hotspot user"];
+      for (const it of lastBatch) {
+        if (!it.user) continue;
+        lines.push(`add name="${it.user}" password="${it.pass}" profile="${profile}" comment="${it.serial}"`);
+      }
+      downloadText("mikrotik-cards.rsc", lines.join("\n"), "text/plain;charset=utf-8");
+      addLog("EXPORT_RSC");
+    }
+    function generateAndLog(reason = "GENERATE") {
+      render(true);
+      addLog(reason);
+    }
+    function printAndLog() {
+      addLog("PRINT");
+      window.print();
+    }
+    function render(shouldLog = false) {
+      clampLen();
+      const cols = Math.max(1, +document.getElementById("cols").value || 2);
+      const cardW = Math.max(50, +document.getElementById("cardW").value || 96);
+      const cardH = Math.max(20, +document.getElementById("cardH").value || 30);
+      const radius = Math.max(0, +document.getElementById("radius").value || 0);
+      const count = Math.max(1, +document.getElementById("count").value || 12);
+      const len = +document.getElementById("codeLen").value;
+      const cipher = document.getElementById("cipher").value;
+      const cardMode = document.getElementById("cardMode").value;
+      const rangeStart = Math.max(0, Math.min(9999, +document.getElementById("rangeStart").value || 1));
+      const rangeEnd = Math.max(rangeStart, Math.min(9999, +document.getElementById("rangeEnd").value || 9999));
+      const rangePos = document.getElementById("rangePos").value;
+      const prefix = document.getElementById("prefix").value || "SN-";
+      const shape = document.getElementById("shape").value;
+      const layout = document.getElementById("layout").value;
+      const showPromo = document.getElementById("showPromo").checked;
+      const promoText = document.getElementById("promoText").value;
+      const enableBack = document.getElementById("enableBack").checked;
+      const hidePrice = document.getElementById("hidePrice").checked;
+      const noScratchBorder = document.getElementById("noScratchBorder").checked;
+
+      const root = document.documentElement.style;
+      root.setProperty("--cols", cols);
+      root.setProperty("--card-w", cardW + "mm");
+      root.setProperty("--card-h", cardH + "mm");
+      root.setProperty("--radius", radius + "px");
+      root.setProperty("--accent", document.getElementById("accent").value);
+      root.setProperty("--card-bg", document.getElementById("cardBg").value);
+      root.setProperty("--scratch-bg", document.getElementById("scratchBg").value);
+      root.setProperty("--serial-bg", document.getElementById("serialBg").value);
+      root.setProperty("--font-ui", document.getElementById("fontUi").value);
+      root.setProperty("--font-code", document.getElementById("fontCode").value);
+      root.setProperty("--font-weight", document.getElementById("fontWeight").value);
+      root.setProperty("--text-align", document.getElementById("textAlign").value);
+      root.setProperty("--code-transform", document.getElementById("codeTransform").value);
+      root.setProperty("--text-style", document.getElementById("isItalic").checked ? "italic" : "normal");
+      root.setProperty("--text-deco", document.getElementById("isUnderline").checked ? "underline" : "none");
+      root.setProperty("--code-spacing", (document.getElementById("codeSpacing").value || 0.8) + "px");
+      root.setProperty("--line-h", document.getElementById("lineH").value || 1.25);
+      root.setProperty("--code-size", (document.getElementById("codeSize").value || 13) + "px");
+      root.setProperty("--title-size", (document.getElementById("titleSize").value || 11) + "px");
+      root.setProperty("--meta-size", (document.getElementById("metaSize").value || 8.5) + "px");
+      root.setProperty("--promo-size", (document.getElementById("promoSize").value || 7.5) + "px");
+      root.setProperty("--price-size", (document.getElementById("priceSize").value || 8) + "px");
+      root.setProperty("--serial-size", (document.getElementById("serialSize").value || 9) + "px");
+      root.setProperty("--title-color", document.getElementById("titleColor").value);
+      root.setProperty("--meta-color", document.getElementById("metaColor").value);
+      root.setProperty("--promo-color", document.getElementById("promoColor").value);
+      root.setProperty("--price-color", document.getElementById("priceColor").value);
+      root.setProperty("--code-color", document.getElementById("codeColor").value);
+      root.setProperty("--serial-color", document.getElementById("serialColor").value);
+      root.setProperty("--code-x", offsets.codeX + "px");
+      root.setProperty("--code-y", offsets.codeY + "px");
+      root.setProperty("--serial-x", offsets.serialX + "px");
+      root.setProperty("--serial-y", offsets.serialY + "px");
+      root.setProperty("--back-bg", document.getElementById("backBg").value);
+      root.setProperty("--back-color", document.getElementById("backColor").value);
+      root.setProperty("--back-size", (document.getElementById("backSize").value || 10) + "px");
+      root.setProperty("--back-align", document.getElementById("backAlign").value);
+
+      const perCol = Math.max(1, Math.floor(283 / (cardH + 3)));
+      const perPage = Math.max(1, perCol * cols);
+      const net = document.getElementById("net").value;
+      const price = document.getElementById("price").value;
+      const meta = document.getElementById("meta").value;
+      const backText = document.getElementById("backText").value;
+      const backLink = document.getElementById("backLink").value;
+
+      lastBatch = [];
+      for (let i = 0; i < count; i++) {
+        const cred = buildCredentials(cardMode, i, len, cipher, rangeStart, rangeEnd, rangePos);
+        lastBatch.push({
+          serial: prefix + String(i + 1).padStart(5, "0"),
+          user: cred.user,
+          pass: cred.pass,
+          html: cred.html
+        });
+      }
+
+      const dict = I18N[lang];
+      const pagesWrap = document.getElementById("pages");
+      pagesWrap.innerHTML = "";
+      for (let p = 0; p < lastBatch.length; p += perPage) {
+        const slice = lastBatch.slice(p, p + perPage);
+        const pageNum = Math.floor(p / perPage) + 1;
+
+        const fLabel = document.createElement("div");
+        fLabel.className = "page-label";
+        fLabel.textContent = `${dict.page} ${pageNum} - ${dict.frontPage}`;
+        pagesWrap.appendChild(fLabel);
+
+        const frontPage = document.createElement("div");
+        frontPage.className = "page";
+        for (const it of slice) {
+          const card = document.createElement("div");
+          card.className = `card ${shape} layout-${layout} ${hidePrice ? "hide-price" : ""} ${noScratchBorder ? "no-scratch-border" : ""}`;
+          card.innerHTML = `
+            <span class="price-pill">${price}</span>
+            <div class="logo-slot ${images.logo ? "has-logo" : ""}">
+              <img src="${images.logo}" alt="logo">
+              <span class="ph">LOGO</span>
+            </div>
+            <div class="card-body">
+              <div class="card-title">${net}</div>
+              <div class="card-meta">${meta}</div>
+              ${showPromo ? `<div class="promo-tag">${promoText}</div>` : ""}
+            </div>
+            <div class="slots-zone">
+              <div class="scratch-box">${it.html}</div>
+              <div class="serial-box">${it.serial}</div>
+            </div>
+          `;
+          frontPage.appendChild(card);
+        }
+        pagesWrap.appendChild(frontPage);
+
+        if (enableBack) {
+          const bLabel = document.createElement("div");
+          bLabel.className = "page-label";
+          bLabel.textContent = `${dict.page} ${pageNum} - ${dict.backPage}`;
+          pagesWrap.appendChild(bLabel);
+
+          const backPage = document.createElement("div");
+          backPage.className = "page";
+          for (const it of slice) {
+            const back = document.createElement("div");
+            back.className = `card-back ${shape}`;
+            back.innerHTML = `
+              ${images.back ? `<img class="back-img" src="${images.back}" alt="back">` : ""}
+              <div class="back-text">${backText}</div>
+              ${backLink ? `<div class="back-link">${backLink}</div>` : ""}
+              <div class="back-sn">${it.serial}</div>
+            `;
+            backPage.appendChild(back);
+          }
+          pagesWrap.appendChild(backPage);
+        }
+      }
+      if (shouldLog) addLog("RENDER");
+    }
+    applyI18N();
+    render(false);
     renderLogs();
-    generateVouchers();
+    renderReport();
   </script>
 </body>
 </html>
