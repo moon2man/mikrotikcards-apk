@@ -7,10 +7,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
 import android.print.PrintAttributes;
-import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
-import android.util.Base64;
-import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
 import android.webkit.JsResult;
 import android.webkit.ValueCallback;
@@ -30,26 +27,15 @@ import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends AppCompatActivity {
     private WebView webView;
-    private ValueCallback<Uri[]> filePathCallback;
+    private ValueCallback<Uri[]> fileCb;
 
-    private final ActivityResultLauncher<Intent> fileChooserLauncher =
-            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
-                if (filePathCallback == null) return;
-                Uri[] results = null;
-                if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
-                    Intent data = result.getData();
-                    if (data.getClipData() != null) {
-                        int count = data.getClipData().getItemCount();
-                        results = new Uri[count];
-                        for (int i = 0; i < count; i++) {
-                            results[i] = data.getClipData().getItemAt(i).getUri();
-                        }
-                    } else if (data.getData() != null) {
-                        results = new Uri[]{data.getData()};
-                    }
-                }
-                filePathCallback.onReceiveValue(results);
-                filePathCallback = null;
+    private final ActivityResultLauncher<Intent> picker =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> {
+                if (fileCb == null) return;
+                Uri[] res = (r.getResultCode() == Activity.RESULT_OK && r.getData() != null && r.getData().getData() != null)
+                        ? new Uri[]{r.getData().getData()} : null;
+                fileCb.onReceiveValue(res);
+                fileCb = null;
             });
 
     @Override
@@ -75,156 +61,67 @@ public class MainActivity extends AppCompatActivity {
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
-            public void onPageFinished(WebView view, String url) {
-                super.onPageFinished(view, url);
-                String hookJs =
-                        "window.print = function() { AndroidBridge.printPage(); };" +
-                        "(function(){" +
-                        "  var origClick = HTMLAnchorElement.prototype.click;" +
-                        "  HTMLAnchorElement.prototype.click = function() {" +
-                        "    if (this.href && this.href.startsWith('blob:')) {" +
-                        "      var a = this;" +
-                        "      fetch(a.href).then(r => r.text()).then(t => {" +
-                        "        AndroidBridge.saveFile(a.download || 'export.txt', t);" +
-                        "      });" +
-                        "      return;" +
-                        "    }" +
-                        "    return origClick.apply(this, arguments);" +
-                        "  };" +
-                        "})();";
-                view.evaluateJavascript(hookJs, null);
+            public void onPageFinished(WebView v, String url) {
+                super.onPageFinished(v, url);
+                v.evaluateJavascript(
+                        "(function(){if(window.__ok)return;window.__ok=1;" +
+                        "window.print=function(){document.querySelectorAll('.page').forEach(p=>p.style.zoom='1');setTimeout(()=>AndroidBridge.printPage(),150);};" +
+                        "var st=document.createElement('style');st.textContent='body{padding-bottom:62px!important}.check-row{display:flex!important;flex-direction:row!important;align-items:center!important;gap:8px!important}.check-row input{width:20px!important;height:20px!important}input[type=color]{min-height:36px!important;width:100%!important}#mkB{position:fixed;bottom:0;left:0;right:0;z-index:99999;background:#0f172a;border-top:1px solid #334155;padding:7px;display:flex;justify-content:center;gap:6px}#mkB button{background:#1e293b;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px 10px;font-weight:bold}#mkB .f{background:#0d9488}#mkP{color:#38bdf8;font-weight:bold;padding:6px}@media print{#mkB{display:none!important}body{padding-bottom:0!important}.page{zoom:1!important}}';document.head.appendChild(st);" +
+                        "var z=0.42;function sz(x){z=Math.max(0.25,Math.min(1.1,x));document.querySelectorAll('.page,.page-label').forEach(e=>e.style.zoom=z);var l=document.getElementById('mkP');if(l)l.textContent=Math.round(z*100)+'%';}" +
+                        "function fz(){var p=document.querySelector('.page');sz(p&&p.offsetWidth>0?(window.innerWidth-28)/p.offsetWidth:0.42);}" +
+                        "var b=document.createElement('div');b.id='mkB';b.innerHTML='<button class=\"f\" id=\"bF\">Fit</button><button id=\"bO\">-</button><span id=\"mkP\">42%</span><button id=\"bI\">+</button><button id=\"b1\">100%</button>';document.body.appendChild(b);" +
+                        "bF.onclick=fz;bO.onclick=()=>sz(z-0.07);bI.onclick=()=>sz(z+0.07);b1.onclick=()=>sz(1);" +
+                        "var pg=document.getElementById('pages');if(pg)new MutationObserver(()=>sz(z)).observe(pg,{childList:true});setTimeout(fz,400);})();", null);
             }
         });
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
-            public boolean onShowFileChooser(WebView webView,
-                                             ValueCallback<Uri[]> callback,
-                                             FileChooserParams fileChooserParams) {
-                if (filePathCallback != null) {
-                    filePathCallback.onReceiveValue(null);
-                }
-                filePathCallback = callback;
-
-                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
-                intent.addCategory(Intent.CATEGORY_OPENABLE);
-                intent.setType("*/*");
-
-                String[] acceptTypes = fileChooserParams.getAcceptTypes();
-                if (acceptTypes != null && acceptTypes.length > 0 && acceptTypes[0] != null && !acceptTypes[0].isEmpty()) {
-                    String first = acceptTypes[0].toLowerCase();
-                    if (first.contains("image")) {
-                        intent.setType("image/*");
-                    }
-                }
-
-                try {
-                    fileChooserLauncher.launch(Intent.createChooser(intent, "اختر ملفًا"));
-                } catch (Exception e) {
-                    filePathCallback = null;
-                    Toast.makeText(MainActivity.this, "تعذر فتح مدير الملفات", Toast.LENGTH_SHORT).show();
-                    return false;
-                }
+            public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                String[] t = p.getAcceptTypes();
+                if (t != null && t.length > 0 && t[0] != null && t[0].contains("image")) i.setType("image/*");
+                try { picker.launch(Intent.createChooser(i, "Select File")); } catch (Exception e) { fileCb = null; return false; }
                 return true;
             }
-
             @Override
-            public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
-                new AlertDialog.Builder(MainActivity.this)
-                        .setMessage(message)
-                        .setPositiveButton("موافق", (d, w) -> result.confirm())
-                        .setOnCancelListener(d -> result.cancel())
-                        .show();
+            public boolean onJsAlert(WebView v, String u, String m, JsResult r) {
+                new AlertDialog.Builder(MainActivity.this).setMessage(m).setPositiveButton("OK", (d, w) -> r.confirm()).show();
                 return true;
-            }
-
-            @Override
-            public boolean onJsConfirm(WebView view, String url, String message, JsResult result) {
-                new AlertDialog.Builder(MainActivity.this)
-                        .setMessage(message)
-                        .setPositiveButton("نعم", (d, w) -> result.confirm())
-                        .setNegativeButton("إلغاء", (d, w) -> result.cancel())
-                        .setOnCancelListener(d -> result.cancel())
-                        .show();
-                return true;
-            }
-        });
-
-        webView.setDownloadListener(new DownloadListener() {
-            @Override
-            public void onDownloadStart(String url, String userAgent, String contentDisposition,
-                                        String mimetype, long contentLength) {
-                if (url != null && url.startsWith("data:")) {
-                    saveDataUrl(url, mimetype);
-                }
             }
         });
 
         webView.loadUrl("file:///android_asset/index.html");
     }
 
-    private void saveDataUrl(String dataUrl, String mimetype) {
-        try {
-            int commaIndex = dataUrl.indexOf(',');
-            if (commaIndex == -1) return;
-            String meta = dataUrl.substring(5, commaIndex);
-            String data = dataUrl.substring(commaIndex + 1);
-            byte[] bytes;
-            if (meta.contains(";base64")) {
-                bytes = Base64.decode(data, Base64.DEFAULT);
-            } else {
-                bytes = Uri.decode(data).getBytes(StandardCharsets.UTF_8);
-            }
-            String ext = "txt";
-            if (mimetype != null) {
-                if (mimetype.contains("csv")) ext = "csv";
-                else if (mimetype.contains("pdf")) ext = "pdf";
-                else if (mimetype.contains("png")) ext = "png";
-            }
-            saveBytesAndShare("mikrotik_export_" + System.currentTimeMillis() + "." + ext, bytes, "*/*");
-        } catch (Exception e) {
-            Toast.makeText(this, "فشل التنزيل: " + e.getMessage(), Toast.LENGTH_LONG).show();
-        }
-    }
-
-    private void saveBytesAndShare(String filename, byte[] bytes, String mimeType) {
-        try {
-            File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
-            if (dir != null && !dir.exists()) {
-                dir.mkdirs();
-            }
-            File outFile = new File(dir, filename);
-            try (FileOutputStream fos = new FileOutputStream(outFile)) {
-                fos.write(bytes);
-            }
-            Uri uri = FileProvider.getUriForFile(
-                    MainActivity.this,
-                    getPackageName() + ".fileprovider",
-                    outFile
-            );
-            Intent share = new Intent(Intent.ACTION_SEND);
-            share.setType(mimeType);
-            share.putExtra(Intent.EXTRA_STREAM, uri);
-            share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(Intent.createChooser(share, "حفظ أو مشاركة الملف"));
-        } catch (Exception e) {
-            Toast.makeText(MainActivity.this, "تعذر حفظ الملف: " + e.getMessage(), Toast.LENGTH_LONG).show();
-        }
-    }
-
     public class AndroidBridge {
         @JavascriptInterface
-        public void saveFile(String filename, String content) {
-            runOnUiThread(() -> saveBytesAndShare(filename, content.getBytes(StandardCharsets.UTF_8), "text/plain"));
+        public void saveFile(String name, String content) {
+            runOnUiThread(() -> {
+                try {
+                    File d = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                    if (d != null && !d.exists()) d.mkdirs();
+                    File f = new File(d, name);
+                    try (FileOutputStream fos = new FileOutputStream(f)) { fos.write(content.getBytes(StandardCharsets.UTF_8)); }
+                    Uri u = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
+                    startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share"));
+                } catch (Exception e) { Toast.makeText(MainActivity.this, e.getMessage(), Toast.LENGTH_LONG).show(); }
+            });
         }
-
         @JavascriptInterface
         public void printPage() {
             runOnUiThread(() -> {
-                try {
-                    PrintManager printManager = (PrintManager) getSystemService(Context.PRINT_SERVICE);
-                    if (printManager != null) {
-                        PrintDocumentAdapter adapter = webView.createPrintDocumentAdapter("MikroTik_Cards");
-                        printManager.print("MikroTik_Cards", adapter, new PrintAttributes.Builder().build());
-                    }
-                } catch (Exception e) {
+                PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                if (pm != null) pm.print("MikroTik_Cards", webView.createPrintDocumentAdapter("MikroTik_Cards"), new PrintAttributes.Builder().build());
+            });
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (webView != null && webView.canGoBack()) webView.goBack();
+        else super.onBackPressed();
+    }
+}
