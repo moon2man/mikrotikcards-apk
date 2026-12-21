@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سنابل ميكروتيك - إدارة وتوليد الكروت</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #10b981;
+      --primary-dark: #059669;
+      --accent: #38bdf8;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      font-size: 0.75rem;
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button, select, input, textarea {
+      font-family: inherit;
+      font-size: 0.92rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 9px 12px;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.15s ease;
+    }
+    button:hover { filter: brightness(1.08); }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #032218;
+    }
+    .btn-accent {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #041d2c;
+    }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+    main {
+      max-width: 1120px;
+      margin: 18px auto;
+      padding: 0 14px 40px;
+      display: grid;
+      gap: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      color: #e2e8f0;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .stat {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .stat .val {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #34d399;
+    }
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .voucher {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 10px;
+      padding: 12px;
+      border: 2px dashed #0f172a;
+    }
+    .voucher-head {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 0.9rem;
+      border-bottom: 1px solid #cbd5e1;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+    }
+    .voucher-code {
+      font-size: 1.15rem;
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: 1px;
+      background: #f1f5f9;
+      padding: 8px;
+      border-radius: 6px;
+      margin: 6px 0;
+    }
+    .voucher-meta {
+      font-size: 0.78rem;
+      color: #334155;
+      display: flex;
+      justify-content: space-between;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px;
+      text-align: start;
+    }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #020617;
+      color: #f8fafc;
+      border: 1px solid var(--primary);
+      padding: 10px 16px;
+      border-radius: 10px;
+      z-index: 50;
+      display: none;
+    }
+    @media print {
+      header, .no-print, .logs-section { display: none !important; }
+      body { background: #fff; color: #000; }
+      .card { border: none; padding: 0; background: #fff; }
+      .voucher { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span id="appTitle">سنابل ميكروتيك</span>
+      <span class="badge" id="bridgeStatus">جاري الفحص...</span>
+    </div>
+    <div class="actions">
+      <button id="langBtn" onclick="toggleLang()">English</button>
+      <button class="btn-accent" onclick="window.print()" id="printBtn">طباعة</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card no-print">
+      <h2 id="settingsTitle">إعدادات توليد الكروت</h2>
+      <div class="grid">
+        <label>
+          <span id="lblNetwork">اسم الشبكة / Hotspot</span>
+          <input id="networkName" type="text" value="Sanabel-WiFi" />
+        </label>
+        <label>
+          <span id="lblProfile">البروفايل (Profile)</span>
+          <input id="profileName" type="text" value="1Day-10M" />
+        </label>
+        <label>
+          <span id="lblPrice">السعر / الفئة</span>
+          <input id="priceVal" type="text" value="200 YER" />
+        </label>
+        <label>
+          <span id="lblCount">العدد</span>
+          <input id="countVal" type="number" min="1" max="500" value="12" />
+        </label>
+        <label>
+          <span id="lblLength">طول الكود</span>
+          <input id="codeLen" type="number" min="4" max="16" value="7" />
+        </label>
+        <label>
+          <span id="lblPrefix">بادئة (اختياري)</span>
+          <input id="prefixVal" type="text" value="SN-" />
+        </label>
+      </div>
+
+      <div class="actions" style="margin-top: 14px;">
+        <button class="btn-primary" onclick="generateVouchers()" id="genBtn">توليد الكروت</button>
+        <button onclick="exportCSV()" id="csvBtn">تصدير CSV</button>
+        <button onclick="exportRSC()" id="rscBtn">تصدير سكربت .rsc</button>
+        <button onclick="exportReport()" id="reportBtn">تصدير تقرير</button>
+        <button class="btn-danger" onclick="clearLogs()" id="clearLogsBtn">مسح السجل</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <div id="lblStatGenerated">إجمالي الكروت المولدة</div>
+          <div class="val" id="statGenerated">0</div>
+        </div>
+        <div class="stat">
+          <div id="lblStatBatches">عدد الدفعات</div>
+          <div class="val" id="statBatches">0</div>
+        </div>
+        <div class="stat">
+          <div id="lblStatExports">عمليات التصدير</div>
+          <div class="val" id="statExports">0</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 id="previewTitle">معاينة الكروت</h2>
+      <div class="cards-grid" id="cardsGrid"></div>
+    </section>
+
+    <section class="card logs-section">
+      <h2 id="logsTitle">سجل العمليات والتقارير</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th id="thTime">الوقت</th>
+              <th id="thAction">العملية</th>
+              <th id="thDetails">التفاصيل</th>
+            </tr>
+          </thead>
+          <tbody id="logsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "mikrotik_cards_state_v1";
+    let lang = "ar";
+    let currentVouchers = [];
+    let state = {
+      generatedTotal: 0,
+      batchesCount: 0,
+      exportsCount: 0,
+      logs: []
+    };
+
+    const i18n = {
+      ar: {
+        dir: "rtl",
+        appTitle: "سنابل ميكروتيك",
+        langBtn: "English",
+        printBtn: "طباعة",
+        settingsTitle: "إعدادات توليد الكروت",
+        lblNetwork: "اسم الشبكة / Hotspot",
+        lblProfile: "البروفايل (Profile)",
+        lblPrice: "السعر / الفئة",
+        lblCount: "العدد",
+        lblLength: "طول الكود",
+        lblPrefix: "بادئة (اختياري)",
+        genBtn: "توليد الكروت",
+        csvBtn: "تصدير CSV",
+        rscBtn: "تصدير سكربت .rsc",
+        reportBtn: "تصدير تقرير",
+        clearLogsBtn: "مسح السجل",
+        lblStatGenerated: "إجمالي الكروت المولدة",
+        lblStatBatches: "عدد الدفعات",
+        lblStatExports: "عمليات التصدير",
+        previewTitle: "معاينة الكروت",
+        logsTitle: "سجل العمليات والتقارير",
+        thTime: "الوقت",
+        thAction: "العملية",
+        thDetails: "التفاصيل",
+        bridgeNative: "AndroidBridge متصل",
+        bridgeWeb: "وضع المتصفح",
+        generatedMsg: "تم توليد {n} كرت بنجاح",
+        needCardsMsg: "قم بتوليد الكروت أولاً",
+        exportedMsg: "تم تجهيز الملف: {f}",
+        clearedMsg: "تم مسح السجل"
+      },
+      en: {
+        dir: "ltr",
+        appTitle: "Sanabel MikroTik",
+        langBtn: "العربية",
+        printBtn: "Print",
+        settingsTitle: "Voucher Generation Settings",
+        lblNetwork: "Network / Hotspot Name",
+        lblProfile: "Profile",
+        lblPrice: "Price / Tier",
+        lblCount: "Quantity",
+        lblLength: "Code Length",
+        lblPrefix: "Prefix (optional)",
+        genBtn: "Generate Vouchers",
+        csvBtn: "Export CSV",
+        rscBtn: "Export .rsc Script",
+        reportBtn: "Export Report",
+        clearLogsBtn: "Clear Logs",
+        lblStatGenerated: "Total Vouchers Generated",
+        lblStatBatches: "Batches",
+        lblStatExports: "Exports",
+        previewTitle: "Voucher Preview",
+        logsTitle: "Activity Logs & Reports",
+        thTime: "Time",
+        thAction: "Action",
+        thDetails: "Details",
+        bridgeNative: "AndroidBridge Ready",
+        bridgeWeb: "Browser Mode",
+        generatedMsg: "Generated {n} vouchers",
+        needCardsMsg: "Generate vouchers first",
+        exportedMsg: "File prepared: {f}",
+        clearedMsg: "Logs cleared"
+      }
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { el.style.display = "none"; }, 2800);
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state = Object.assign(state, JSON.parse(raw));
+      } catch (_) {}
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    function addLog(action, details) {
+      const now = new Date().toLocaleString(lang === "ar" ? "ar-YE" : "en-US");
+      state.logs.unshift({ time: now, action, details });
+      state.logs = state.logs.slice(0, 100);
+      saveState();
+      renderLogs();
+    }
+
+    function renderStats() {
+      document.getElementById("statGenerated").textContent = state.generatedTotal;
+      document.getElementById("statBatches").textContent = state.batchesCount;
+      document.getElementById("statExports").textContent = state.exportsCount;
+    }
+
+    function renderLogs() {
+      const tbody = document.getElementById("logsBody");
+      tbody.innerHTML = state.logs.map(row =>
+        `<tr><td>${escapeHtml(row.time)}</td><td>${escapeHtml(row.action)}</td><td>${escapeHtml(row.details)}</td></tr>`
+      ).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function randomCode(len) {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let out = "";
+      for (let i = 0; i < len; i++) {
+        out += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return out;
+    }
+
+    function generateVouchers() {
+      const network = document.getElementById("networkName").value.trim() || "Hotspot";
+      const profile = document.getElementById("profileName").value.trim() || "default";
+      const price = document.getElementById("priceVal").value.trim() || "-";
+      const count = Math.max(1, Math.min(500, parseInt(document.getElementById("countVal").value, 10) || 10));
+      const len = Math.max(4, Math.min(16, parseInt(document.getElementById("codeLen").value, 10) || 7));
+      const prefix = document.getElementById("prefixVal").value.trim();
+
+      const seen = new Set();
+      currentVouchers = [];
+      for (let i = 0; i < count; i++) {
+        let code = prefix + randomCode(len);
+        while (seen.has(code)) code = prefix + randomCode(len);
+        seen.add(code);
+        currentVouchers.push({ code, network, profile, price });
+      }
+
+      state.generatedTotal += currentVouchers.length;
+      state.batchesCount += 1;
+      saveState();
+      renderStats();
+      renderVouchers();
+      addLog(lang === "ar" ? "توليد" : "Generate", `${currentVouchers.length} (${profile})`);
+      showToast(i18n[lang].generatedMsg.replace("{n}", currentVouchers.length));
+    }
+
+    function renderVouchers() {
+      const grid = document.getElementById("cardsGrid");
+      grid.innerHTML = currentVouchers.map((v, idx) => `
+        <div class="voucher">
+          <div class="voucher-head">
+            <span>${escapeHtml(v.network)}</span>
+            <span>#${idx + 1}</span>
+          </div>
+          <div class="voucher-code">${escapeHtml(v.code)}</div>
+          <div class="voucher-meta">
+            <span>${escapeHtml(v.profile)}</span>
+            <span>${escapeHtml(v.price)}</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function saveOutput(filename, content) {
+      if (window.AndroidBridge && typeof window.AndroidBridge.saveFile === "function") {
+        window.AndroidBridge.saveFile(filename, content);
+      } else {
+        const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+      state.exportsCount += 1;
+      saveState();
+      renderStats();
+      addLog(lang === "ar" ? "تصدير" : "Export", filename);
+      showToast(i18n[lang].exportedMsg.replace("{f}", filename));
+    }
+
+    function exportCSV() {
+      if (!currentVouchers.length) return showToast(i18n[lang].needCardsMsg);
+      const lines = ["code,password,profile,price,network"];
+      currentVouchers.forEach(v => {
+        lines.push(`${v.code},${v.code},"${v.profile}","${v.price}","${v.network}"`);
+      });
+      saveOutput(`mikrotik_vouchers_${Date.now()}.csv`, "\uFEFF" + lines.join("\n"));
+    }
+
+    function exportRSC() {
+      if (!currentVouchers.length) return showToast(i18n[lang].needCardsMsg);
+      const lines = ["/ip hotspot user"];
+      currentVouchers.forEach(v => {
+        lines.push(`add name="${v.code}" password="${v.code}" profile="${v.profile}" comment="${v.price}"`);
+      });
+      saveOutput(`mikrotik_import_${Date.now()}.rsc`, lines.join("\n") + "\n");
+    }
+
+    function exportReport() {
+      const lines = [
+        "Sanabel MikroTik - Report",
+        `Generated Total: ${state.generatedTotal}`,
+        `Batches: ${state.batchesCount}`,
+        `Exports: ${state.exportsCount}`,
+        "--- Logs ---",
+        ...state.logs.map(l => `[${l.time}] ${l.action}: ${l.details}`)
+      ];
+      saveOutput(`mikrotik_report_${Date.now()}.txt`, lines.join("\n"));
+    }
+
+    function clearLogs() {
+      state.logs = [];
+      saveState();
+      renderLogs();
+      showToast(i18n[lang].clearedMsg);
+    }
+
+    function applyLang() {
+      const t = i18n[lang];
+      document.documentElement.lang = lang;
+      document.documentElement.dir = t.dir;
+      Object.keys(t).forEach(key => {
+        const el = document.getElementById(key);
+        if (el && key !== "dir") el.textContent = t[key];
+      });
+      const hasBridge = !!(window.AndroidBridge && typeof window.AndroidBridge.saveFile === "function");
+      document.getElementById("bridgeStatus").textContent = hasBridge ? t.bridgeNative : t.bridgeWeb;
+    }
+
+    function toggleLang() {
+      lang = lang === "ar" ? "en" : "ar";
+      applyLang();
+      renderLogs();
+    }
+
+    loadState();
+    applyLang();
+    renderStats();
+    renderLogs();
+    generateVouchers();
+  </script>
+</body>
+</html>
