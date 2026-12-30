@@ -316,6 +316,12 @@
     <aside class="sidebar">
       <div class="topbar">
         <button class="btn secondary" onclick="toggleLang()">🌐 AR / EN</button>
+        <button class="btn" onclick="saveDesign()">💾 حفظ التصميم</button>
+        <button class="btn secondary" onclick="loadDesign()">📂 فتح تصميم</button>
+        <button class="btn secondary" onclick="deleteDesign()">🗑 حذف تصميم</button>
+        <button class="btn export" onclick="exportDesigns()">⬇ تصدير</button>
+        <button class="btn export" onclick="document.getElementById('importDesignFile').click()">⬆ استيراد</button>
+        <input id="importDesignFile" type="file" accept="application/json,.json" style="display:none" onchange="importDesignFile(event)">
         <button class="btn export" onclick="toggleDrawer('log')" id="btnLog">📜 السجل</button>
         <button class="btn export" onclick="toggleDrawer('report')" id="btnReport">📊 التقارير</button>
       </div>
@@ -764,6 +770,121 @@
         ...logs.map((l, i) => `${i + 1}. [${l.time}] ${l.action} | ${l.count} | ${l.price} | ${l.serialRange}`)
       ].join("\n");
       downloadText("mikrotik-report.txt", txt, "text/plain;charset=utf-8");
+    }
+
+
+    // Saved card-design presets (form values + uploaded images + layout offsets).
+    const DESIGN_KEY = "mikrotik_cards_designs_v1";
+    function getDesigns() {
+      try {
+        const value = JSON.parse(localStorage.getItem(DESIGN_KEY) || "{}");
+        return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+      } catch { return {}; }
+    }
+    function captureDesign() {
+      const fields = {};
+      document.querySelectorAll(".sidebar input[id], .sidebar select[id], .sidebar textarea[id]").forEach(el => {
+        if (el.type === "file") return;
+        fields[el.id] = el.type === "checkbox" ? el.checked : el.value;
+      });
+      return {
+        schema: 1,
+        savedAt: new Date().toISOString(),
+        lang,
+        fields,
+        images: { logo: images.logo || "", back: images.back || "" },
+        offsets: { ...offsets }
+      };
+    }
+    function applyDesign(data) {
+      if (!data || data.schema !== 1 || !data.fields || typeof data.fields !== "object") {
+        throw new Error(lang === "ar" ? "ملف التصميم غير صالح أو من إصدار غير مدعوم." : "Invalid or unsupported design file.");
+      }
+      Object.entries(data.fields).forEach(([id, value]) => {
+        const el = document.getElementById(id);
+        if (!el || el.type === "file") return;
+        if (el.type === "checkbox") el.checked = Boolean(value);
+        else if (typeof value === "string" || typeof value === "number") el.value = String(value);
+      });
+      images = {
+        logo: typeof data.images?.logo === "string" ? data.images.logo : "",
+        back: typeof data.images?.back === "string" ? data.images.back : ""
+      };
+      offsets = {
+        codeX: Number(data.offsets?.codeX) || 0,
+        codeY: Number(data.offsets?.codeY) || 0,
+        serialX: Number(data.offsets?.serialX) || 0,
+        serialY: Number(data.offsets?.serialY) || 0
+      };
+      if (data.lang === "ar" || data.lang === "en") lang = data.lang;
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      applyI18N();
+      render(false);
+    }
+    function saveDesign() {
+      const suggested = document.getElementById("net")?.value || (lang === "ar" ? "تصميم جديد" : "New design");
+      const name = prompt(lang === "ar" ? "اكتب اسماً لهذا التصميم:" : "Name this design:", suggested);
+      if (!name || !name.trim()) return;
+      const designs = getDesigns();
+      designs[name.trim()] = captureDesign();
+      try {
+        localStorage.setItem(DESIGN_KEY, JSON.stringify(designs));
+        alert(lang === "ar" ? "تم حفظ التصميم على هذا الجهاز." : "Design saved on this device.");
+      } catch (e) {
+        alert(lang === "ar" ? "تعذر الحفظ. قد تكون الصور كبيرة؛ جرّب صورة أصغر." : "Could not save. Images may be too large; try smaller images.");
+      }
+    }
+    function loadDesign() {
+      const designs = getDesigns();
+      const names = Object.keys(designs);
+      if (!names.length) { alert(lang === "ar" ? "لا توجد تصميمات محفوظة بعد." : "No saved designs yet."); return; }
+      const choice = prompt((lang === "ar" ? "اكتب اسم التصميم المراد فتحه:\\n" : "Enter the design name to open:\\n") + names.join("\\n"));
+      if (!choice) return;
+      if (!Object.prototype.hasOwnProperty.call(designs, choice.trim())) {
+        alert(lang === "ar" ? "لم يتم العثور على هذا التصميم." : "Design not found."); return;
+      }
+      try { applyDesign(designs[choice.trim()]); }
+      catch (e) { alert(e.message); }
+    }
+    function deleteDesign() {
+      const designs = getDesigns();
+      const names = Object.keys(designs);
+      if (!names.length) { alert(lang === "ar" ? "لا توجد تصميمات لحذفها." : "No saved designs."); return; }
+      const choice = prompt((lang === "ar" ? "اكتب اسم التصميم الذي تريد حذفه:\\n" : "Enter the design name to delete:\\n") + names.join("\\n"));
+      if (!choice || !Object.prototype.hasOwnProperty.call(designs, choice.trim())) return;
+      if (!confirm(lang === "ar" ? "هل تريد حذف التصميم؟" : "Delete this design?")) return;
+      delete designs[choice.trim()];
+      localStorage.setItem(DESIGN_KEY, JSON.stringify(designs));
+      alert(lang === "ar" ? "تم حذف التصميم." : "Design deleted.");
+    }
+    function exportDesigns() {
+      const payload = { app: "MikroTik Cards", schema: 1, exportedAt: new Date().toISOString(), designs: getDesigns() };
+      downloadText("mikrotik-card-designs.json", JSON.stringify(payload, null, 2), "application/json;charset=utf-8");
+    }
+    function importDesignFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ""));
+          const incoming = parsed.designs && typeof parsed.designs === "object" ? parsed.designs : null;
+          if (!incoming) throw new Error(lang === "ar" ? "ملف النسخة الاحتياطية غير صحيح." : "Invalid backup file.");
+          const current = getDesigns();
+          let added = 0;
+          Object.entries(incoming).forEach(([name, design]) => {
+            if (design?.schema === 1 && design.fields && typeof design.fields === "object") {
+              current[name] = design; added++;
+            }
+          });
+          if (!added) throw new Error(lang === "ar" ? "لم أجد تصميمات صالحة داخل الملف." : "No valid designs found in file.");
+          localStorage.setItem(DESIGN_KEY, JSON.stringify(current));
+          alert(lang === "ar" ? "تم استيراد " + added + " تصميم بنجاح." : "Imported " + added + " design(s).");
+        } catch (e) { alert(e.message || "Import failed"); }
+        event.target.value = "";
+      };
+      reader.readAsText(file);
     }
 
     function clampLen() {
