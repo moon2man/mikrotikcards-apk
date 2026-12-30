@@ -326,6 +326,33 @@
         <button class="btn export" onclick="toggleDrawer('report')" id="btnReport">📊 التقارير</button>
       </div>
 
+      <div class="group" id="routerCompatPanel">
+        <div class="group-title">🔌 اتصال MikroTik وتوافق الإصدارات</div>
+        <label>عنوان الراوتر (IP أو اسم DNS)<input id="routerHost" inputmode="url" placeholder="192.168.88.1"></label>
+        <div class="row-2">
+          <label>اسم مستخدم API<input id="routerUser" autocomplete="off" placeholder="اسم مستخدم محدود الصلاحيات"></label>
+          <label>إصدار RouterOS
+            <select id="routerVersion" onchange="updateRouterCompatibility()">
+              <option value="auto">غير معروف / اكتشاف لاحقاً</option>
+              <option value="6">RouterOS 6.x</option>
+              <option value="7">RouterOS 7.x</option>
+            </select>
+          </label>
+        </div>
+        <label>طريقة الربط
+          <select id="routerTransport" onchange="updateRouterCompatibility()">
+            <option value="auto">اختيار تلقائي حسب الإصدار</option>
+            <option value="api">MikroTik API / API-SSL (8728 / 8729)</option>
+            <option value="rest">REST API عبر HTTPS (RouterOS 7)</option>
+          </select>
+        </label>
+        <div id="routerCompatStatus" role="status" style="font-size:11px;line-height:1.7;color:#bae6fd;background:#172554;padding:8px;border-radius:7px">
+          يدعم المشروع مسارين: API للإصدار 6، وREST HTTPS للإصدار 7. لم يتم الاتصال بعد.
+        </div>
+        <p style="font-size:10px;color:#cbd5e1;line-height:1.6;margin:0">لا تدخل كلمة المرور هنا الآن. لا تفتح منافذ الإدارة على الإنترنت؛ استخدم الشبكة المحلية أو VPN. ستتم إضافة اختبار الاتصال بعد تجهيز طبقة Android الآمنة.</p>
+        <button class="btn secondary" type="button" onclick="updateRouterCompatibility()">فحص توافق الإعدادات</button>
+      </div>
+
       <div class="group">
         <div class="group-title" data-i18n="secIdentity">الهوية والشعار والعروض</div>
         <label><span data-i18n="netName">اسم الشبكة</span> <input id="net" value="شبكة المستقبل" oninput="render()"></label>
@@ -656,7 +683,23 @@
       lang = lang === "ar" ? "en" : "ar";
       document.documentElement.lang = lang;
       document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-      applyI18N();
+      function updateRouterCompatibility() {
+      const v = document.getElementById("routerVersion").value;
+      const t = document.getElementById("routerTransport").value;
+      const box = document.getElementById("routerCompatStatus");
+      let msg = "";
+      if (v === "6") {
+        msg = "RouterOS 6.x: سيتم استخدام MikroTik Binary API (8728) أو API-SSL (8729). REST API غير متاح في هذا الإصدار. دعم User Manager v6 سيُنفذ عبر أوامره القديمة مع التحقق من وجود الحزمة.";
+        if (t === "rest") msg += " تحذير: اختيار REST غير متوافق مع RouterOS 6.";
+      } else if (v === "7") {
+        msg = "RouterOS 7.x: المسار المفضل REST API عبر HTTPS مع شهادة موثوقة وصلاحيات محدودة. يمكن استخدام Binary API كمسار بديل عند الحاجة. يجب التحقق من تثبيت حزمة User Manager.";
+        if (t === "api") msg += " تم اختيار Binary API بدلاً من REST.";
+      } else {
+        msg = "سيتم اكتشاف الإصدار عند اختبار الاتصال ثم اختيار API للإصدار 6 أو REST HTTPS للإصدار 7. لا توجد محاولة اتصال في هذه المرحلة.";
+      }
+      box.textContent = msg;
+    }
+    applyI18N();
       render(false);
     }
     function applyI18N() {
