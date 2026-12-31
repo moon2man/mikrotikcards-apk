@@ -1020,9 +1020,9 @@
     }
     document.addEventListener("pointerdown",function(e){
       const el=e.target.closest(".card-layer"); if(!el)return;
-      const id=el.dataset.layerId; selectedLayerId=id; syncStudioControls();
+      const id=el.dataset.layerId; selectedLayerId=id; syncStudioControls(); document.querySelectorAll(".card-layer").forEach(function(n){n.classList.toggle("selected",n.dataset.layerId===id);});
       const item=selectedStudioLayer(), card=el.closest(".card"); if(!item||!card)return;
-      const rect=card.getBoundingClientRect();
+      const rect=card.getBoundingClientRect(); if(el.setPointerCapture) el.setPointerCapture(e.pointerId);
       const move=function(ev){item.x=Math.max(2,Math.min(98,((ev.clientX-rect.left)/rect.width)*100));item.y=Math.max(2,Math.min(98,((ev.clientY-rect.top)/rect.height)*100));el.style.left=item.x+"%";el.style.top=item.y+"%";};
       const end=function(){el.removeEventListener("pointermove",move);el.removeEventListener("pointerup",end);el.removeEventListener("pointercancel",end);render(false);};
       el.addEventListener("pointermove",move);el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);e.preventDefault();
