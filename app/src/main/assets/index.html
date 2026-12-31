@@ -301,6 +301,17 @@
     .back-link { font-size: calc(var(--back-size) - 1px); color: var(--accent-2); font-weight: 800; direction: ltr; }
     .back-sn { font-size: 8px; opacity: 0.8; direction: ltr; }
 
+
+    :root { --card-border-width: 2px; --card-surface: #ffffff; }
+    .card { background: var(--card-surface, var(--card-bg)); border-width: var(--card-border-width); }
+    .card-layer { position:absolute; z-index:5; display:flex; align-items:center; justify-content:center; pointer-events:auto; touch-action:none; cursor:move; user-select:none; }
+    .card-layer.selected { outline:1px dashed #0ea5e9; outline-offset:2px; }
+    .card-layer.text-layer { white-space:pre-wrap; max-width:90%; font-weight:900; line-height:1.1; text-align:center; }
+    .card-layer.circle-layer { border-radius:50%; border:2px solid currentColor; }
+    .card-layer.rect-layer { border:2px solid currentColor; border-radius:5px; }
+    .card-layer.triangle-layer { width:0!important; height:0!important; border-left:solid transparent; border-right:solid transparent; border-bottom-style:solid; background:transparent!important; }
+    .card-layer.line-layer { height:3px!important; transform-origin:center; }
+
     @page { size: A4 portrait; margin: 5mm; }
     @media print {
       body { background: #fff; }
@@ -366,6 +377,29 @@
         <label class="check-row"><input id="hidePrice" type="checkbox" onchange="render()"> <span data-i18n="hidePrice">إخفاء شارة السعر</span></label>
         <label class="check-row"><input id="showPromo" type="checkbox" onchange="render()"> <span data-i18n="showPromo">تفعيل ملاحظات/عروض وتخفيضات</span></label>
         <label><span data-i18n="promoText">نص العرض أو التخفيض</span> <input id="promoText" value="عرض خاص: 20% إضافي" oninput="render()"></label>
+      </div>
+
+
+      <div class="group" id="designStudio">
+        <div class="group-title">🎨 استوديو التصميم الحر</div>
+        <label>نمط جاهز
+          <select id="designPreset" onchange="applyDesignPreset()">
+            <option value="classic">كلاسيكي أبيض بإطار</option><option value="blue">أزرق هندسي متدرج</option>
+            <option value="red">أحمر فاخر</option><option value="green">أخضر حديث</option>
+            <option value="dark">داكن فاخر</option><option value="purple">بنفسجي متدرج</option><option value="sunset">برتقالي / ذهبي</option>
+          </select>
+        </label>
+        <div class="row-2">
+          <label>سماكة الإطار <input id="borderWidth" type="number" min="0" max="10" value="2" oninput="render()"></label>
+          <label>لون الإطار <input id="borderColor" type="color" value="#0f766e" oninput="render()"></label>
+        </div>
+        <div class="group-title">إضافة عناصر قابلة للسحب</div>
+        <div class="row-3"><button class="btn secondary" onclick="addStudioLayer('text')">＋ نص</button><button class="btn secondary" onclick="addStudioLayer('circle')">＋ دائرة</button><button class="btn secondary" onclick="addStudioLayer('rect')">＋ مستطيل</button></div>
+        <div class="row-3"><button class="btn secondary" onclick="addStudioLayer('triangle')">＋ مثلث</button><button class="btn secondary" onclick="addStudioLayer('line')">＋ خط</button><button class="btn warn" onclick="removeStudioLayer()">حذف العنصر</button></div>
+        <label>نص العنصر المحدد <input id="layerText" value="شبكة WiFi" oninput="updateStudioLayer()"></label>
+        <div class="row-2"><label>لون العنصر <input id="layerColor" type="color" value="#0f766e" oninput="updateStudioLayer()"></label><label>الحجم <input id="layerSize" type="range" min="8" max="70" value="24" oninput="updateStudioLayer()"></label></div>
+        <small style="color:#cbd5e1;line-height:1.6">اسحب أي عنصر داخل الكرت لتحريكه. حدد العنصر لتغيير النص واللون والحجم. ستظهر العناصر على جميع الكروت وتحفظ مع التصميم.</small>
+        <button class="btn secondary" onclick="clearStudioLayers()">مسح جميع العناصر</button>
       </div>
 
       <div class="group">
@@ -836,7 +870,8 @@
         lang,
         fields,
         images: { logo: images.logo || "", back: images.back || "" },
-        offsets: { ...offsets }
+        offsets: { ...offsets },
+        studioLayers: studioLayers.map(x=>({...x}))
       };
     }
     function applyDesign(data) {
@@ -859,6 +894,8 @@
         serialX: Number(data.offsets?.serialX) || 0,
         serialY: Number(data.offsets?.serialY) || 0
       };
+      studioLayers = Array.isArray(data.studioLayers) ? data.studioLayers.filter(x=>x && typeof x.id==="string" && ["text","circle","rect","triangle","line"].includes(x.type)).map(x=>({...x})) : [];
+      nextLayerId = studioLayers.length + 1; selectedLayerId = null; syncStudioControls();
       if (data.lang === "ar" || data.lang === "en") lang = data.lang;
       document.documentElement.lang = lang;
       document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
@@ -929,6 +966,67 @@
       };
       reader.readAsText(file);
     }
+
+
+    const STUDIO_PRESETS = {
+      classic:{surface:"#ffffff",accent:"#0f766e",border:"#0f766e"},
+      blue:{surface:"linear-gradient(135deg,#e0f2fe 0%,#ffffff 48%,#0ea5e9 100%)",accent:"#0369a1",border:"#0369a1"},
+      red:{surface:"linear-gradient(135deg,#7f1d1d 0%,#b91c1c 55%,#fee2e2 100%)",accent:"#991b1b",border:"#991b1b"},
+      green:{surface:"linear-gradient(135deg,#dcfce7 0%,#ffffff 50%,#86efac 100%)",accent:"#15803d",border:"#15803d"},
+      dark:{surface:"linear-gradient(135deg,#111827 0%,#334155 100%)",accent:"#fbbf24",border:"#fbbf24"},
+      purple:{surface:"linear-gradient(135deg,#f3e8ff 0%,#ffffff 45%,#c084fc 100%)",accent:"#7e22ce",border:"#7e22ce"},
+      sunset:{surface:"linear-gradient(135deg,#ffedd5 0%,#fb923c 55%,#7c2d12 100%)",accent:"#c2410c",border:"#c2410c"}
+    };
+    let studioLayers = [];
+    let selectedLayerId = null;
+    let nextLayerId = 1;
+    function applyDesignPreset(){
+      const p=STUDIO_PRESETS[document.getElementById("designPreset").value]||STUDIO_PRESETS.classic;
+      document.getElementById("accent").value=p.accent;
+      document.getElementById("borderColor").value=p.border;
+      render(false);
+    }
+    function addStudioLayer(type){
+      const item={id:"layer-"+(nextLayerId++),type:type,text:type==="text"?"شبكة WiFi":"",x:50,y:50,size:24,color:document.getElementById("accent").value||"#0f766e"};
+      studioLayers.push(item); selectedLayerId=item.id; syncStudioControls(); render(false);
+    }
+    function selectedStudioLayer(){return studioLayers.find(x=>x.id===selectedLayerId)||null;}
+    function syncStudioControls(){
+      const x=selectedStudioLayer();
+      document.getElementById("layerText").value=x&&x.text||"";
+      document.getElementById("layerColor").value=x&&x.color||"#0f766e";
+      document.getElementById("layerSize").value=x&&x.size||24;
+    }
+    function updateStudioLayer(){
+      const x=selectedStudioLayer(); if(!x)return;
+      x.text=document.getElementById("layerText").value;
+      x.color=document.getElementById("layerColor").value;
+      x.size=+document.getElementById("layerSize").value||24;
+      render(false);
+    }
+    function removeStudioLayer(){studioLayers=studioLayers.filter(x=>x.id!==selectedLayerId);selectedLayerId=studioLayers.length?studioLayers[studioLayers.length-1].id:null;syncStudioControls();render(false);}
+    function clearStudioLayers(){studioLayers=[];selectedLayerId=null;syncStudioControls();render(false);}
+    function escHtml(v){return String(v==null?"":v).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+    function studioLayersMarkup(){
+      return studioLayers.map(function(x){
+        const cls="card-layer "+x.type+"-layer"+(x.id===selectedLayerId?" selected":"");
+        const base='data-layer-id="'+escHtml(x.id)+'" class="'+cls+'" style="left:'+x.x+'%;top:'+x.y+'%;color:'+escHtml(x.color)+';';
+        if(x.type==="text") return "<div "+base+"font-size:"+Math.max(8,x.size)+"px">"+escHtml(x.text)+"</div>";
+        if(x.type==="circle") return "<div "+base+"width:"+x.size+"px;height:"+x.size+"px"></div>";
+        if(x.type==="rect") return "<div "+base+"width:"+(x.size*1.5)+"px;height:"+(x.size*.75)+"px"></div>";
+        if(x.type==="triangle") return "<div "+base+"border-left-width:"+(x.size/2)+"px;border-right-width:"+(x.size/2)+"px;border-bottom-width:"+x.size+"px;border-bottom-color:"+escHtml(x.color)+""></div>";
+        return "<div "+base+"width:"+(x.size*2)+"px;background:"+escHtml(x.color)+""></div>";
+      }).join("");
+    }
+    document.addEventListener("pointerdown",function(e){
+      const el=e.target.closest(".card-layer"); if(!el)return;
+      const id=el.dataset.layerId; selectedLayerId=id; syncStudioControls();
+      const item=selectedStudioLayer(), card=el.closest(".card"); if(!item||!card)return;
+      const rect=card.getBoundingClientRect();
+      const move=function(ev){item.x=Math.max(2,Math.min(98,((ev.clientX-rect.left)/rect.width)*100));item.y=Math.max(2,Math.min(98,((ev.clientY-rect.top)/rect.height)*100));el.style.left=item.x+"%";el.style.top=item.y+"%";};
+      const end=function(){el.removeEventListener("pointermove",move);el.removeEventListener("pointerup",end);el.removeEventListener("pointercancel",end);render(false);};
+      el.addEventListener("pointermove",move);el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);e.preventDefault();
+    });
 
     function clampLen() {
       const el = document.getElementById("codeLen");
@@ -1075,8 +1173,11 @@
       root.setProperty("--card-w", cardW + "mm");
       root.setProperty("--card-h", cardH + "mm");
       root.setProperty("--radius", radius + "px");
-      root.setProperty("--accent", document.getElementById("accent").value);
+      root.setProperty("--accent", document.getElementById("borderColor")?.value || document.getElementById("accent").value);
       root.setProperty("--card-bg", document.getElementById("cardBg").value);
+      const preset = STUDIO_PRESETS[document.getElementById("designPreset")?.value || "classic"] || STUDIO_PRESETS.classic;
+      root.setProperty("--card-surface", preset.surface);
+      root.setProperty("--card-border-width", (Math.max(0, Math.min(10, +document.getElementById("borderWidth")?.value || 0))) + "px");
       root.setProperty("--scratch-bg", document.getElementById("scratchBg").value);
       root.setProperty("--serial-bg", document.getElementById("serialBg").value);
       root.setProperty("--font-ui", document.getElementById("fontUi").value);
@@ -1146,6 +1247,7 @@
           const card = document.createElement("div");
           card.className = `card ${shape} layout-${layout} ${hidePrice ? "hide-price" : ""} ${noScratchBorder ? "no-scratch-border" : ""}`;
           card.innerHTML = `
+            ${studioLayersMarkup()}
             <span class="price-pill">${price}</span>
             <div class="logo-slot ${images.logo ? "has-logo" : ""}">
               <img src="${images.logo}" alt="logo">
