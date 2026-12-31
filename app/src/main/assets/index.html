@@ -1011,11 +1011,11 @@
       return studioLayers.map(function(x){
         const cls="card-layer "+x.type+"-layer"+(x.id===selectedLayerId?" selected":"");
         const base='data-layer-id="'+escHtml(x.id)+'" class="'+cls+'" style="left:'+x.x+'%;top:'+x.y+'%;color:'+escHtml(x.color)+';';
-        if(x.type==="text") return "<div "+base+"font-size:"+Math.max(8,x.size)+"px">"+escHtml(x.text)+"</div>";
-        if(x.type==="circle") return "<div "+base+"width:"+x.size+"px;height:"+x.size+"px"></div>";
-        if(x.type==="rect") return "<div "+base+"width:"+(x.size*1.5)+"px;height:"+(x.size*.75)+"px"></div>";
-        if(x.type==="triangle") return "<div "+base+"border-left-width:"+(x.size/2)+"px;border-right-width:"+(x.size/2)+"px;border-bottom-width:"+x.size+"px;border-bottom-color:"+escHtml(x.color)+""></div>";
-        return "<div "+base+"width:"+(x.size*2)+"px;background:"+escHtml(x.color)+""></div>";
+        if(x.type==="text") return "<div "+base+"font-size:"+Math.max(8,x.size)+"px\">"+escHtml(x.text)+"</div>";
+        if(x.type==="circle") return "<div "+base+"width:"+x.size+"px;height:"+x.size+"px\"></div>";
+        if(x.type==="rect") return "<div "+base+"width:"+(x.size*1.5)+"px;height:"+(x.size*.75)+"px\"></div>";
+        if(x.type==="triangle") return "<div "+base+"border-left-width:"+(x.size/2)+"px;border-right-width:"+(x.size/2)+"px;border-bottom-width:"+x.size+"px;border-bottom-color:"+escHtml(x.color)+"\"></div>";
+        return "<div "+base+"width:"+(x.size*2)+"px;background:"+escHtml(x.color)+"\"></div>";
       }).join("");
     }
     document.addEventListener("pointerdown",function(e){
