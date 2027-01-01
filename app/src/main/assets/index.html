@@ -337,7 +337,7 @@
     .card-layer.diamond-layer{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:currentColor}
     .card-layer.hexagon-layer{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);background:currentColor}
     .card-layer.star-layer{clip-path:polygon(50% 0,62% 35%,98% 35%,69% 57%,80% 92%,50% 70%,20% 92%,31% 57%,2% 35%,38% 35%);background:currentColor}
-    .page{position:relative}.page-number{position:absolute;bottom:2mm;right:4mm;color:#475569;font:8pt Arial,sans-serif;z-index:20;direction:rtl}
+    .page{position:relative}.page-number{position:absolute;bottom:2mm;right:4mm;color:#475569;font:8pt Arial,sans-serif;z-index:20;direction:rtl}.card-remove{position:absolute;left:1px;top:1px;z-index:60;border:0;background:#b91c1c;color:#fff;border-radius:50%;width:16px;height:16px;min-height:16px;padding:0;font-size:12px;line-height:16px}.page-remove{position:absolute;top:2mm;left:4mm;z-index:60;background:#b91c1c;color:#fff;border:0;padding:3px 7px;font-size:8pt}@media print{.card-remove,.page-remove{display:none!important}}
     @media(max-width:920px){.app-wrap{display:flex;flex-direction:column}.preview-area{order:0;position:sticky;top:0;z-index:25;max-height:38vh;overflow:auto;padding:6px}.sidebar{order:1;max-height:none;overflow:visible;padding:8px}}
     @media print{.page-number{display:block!important}}
 
@@ -1024,6 +1024,26 @@
       const part=e.target.closest(".card-part");if(!part)return;const key=part.dataset.part,card=part.closest(".card");if(!designPositions[key]||!card)return;document.getElementById("partSelect").value=key;syncPartControls();document.querySelectorAll(".card-part").forEach(n=>n.classList.toggle("part-selected",n.dataset.part===key));const r=card.getBoundingClientRect(),q=designPositions[key],sx=e.clientX,sy=e.clientY,ox=q.x,oy=q.y;const move=function(ev){q.x=Math.max(0,Math.min(95,ox+(ev.clientX-sx)/r.width*100));q.y=Math.max(0,Math.min(90,oy+(ev.clientY-sy)/r.height*100));part.style.left=q.x+"%";part.style.top=q.y+"%";document.getElementById("partX").value=Math.round(q.x);document.getElementById("partY").value=Math.round(q.y);};const end=function(){part.removeEventListener("pointermove",move);part.removeEventListener("pointerup",end);part.removeEventListener("pointercancel",end);render(false);};if(part.setPointerCapture)part.setPointerCapture(e.pointerId);part.addEventListener("pointermove",move);part.addEventListener("pointerup",end);part.addEventListener("pointercancel",end);e.preventDefault();
     });
     function buildBatch(isPending){const count=Math.max(1,+document.getElementById("count").value||12),len=+document.getElementById("codeLen").value,cipher=document.getElementById("cipher").value,mode=document.getElementById("cardMode").value,start=Math.max(0,Math.min(9999,+document.getElementById("rangeStart").value||1)),end=Math.max(start,Math.min(9999,+document.getElementById("rangeEnd").value||9999)),pos=document.getElementById("rangePos").value,prefix=document.getElementById("prefix").value||"SN-",state=getSerialState(),used=new Set(state.usedCodes),batch=[];for(let i=0;i<count;i++){let cred=buildCredentials(mode,i,len,cipher,start,end,pos),tries=0;while(cred.user&&used.has(cred.user)&&tries++<100)cred=buildCredentials(mode,i+tries*7919,len,cipher,start,end,pos);if(cred.user)used.add(cred.user);batch.push({serial:prefix+String(state.next+i).padStart(5,"0"),user:cred.user,pass:cred.pass,html:cred.html});}lastBatch=batch;pendingBatch=!!isPending;batchSignature=[count,len,cipher,mode,start,end,pos,prefix].join("|");}
+
+    function renumberPendingBatch(){
+      const state=getSerialState(),prefix=document.getElementById("prefix").value||"SN-";
+      lastBatch.forEach((x,i)=>{x.serial=prefix+String(state.next+i).padStart(5,"0");});
+      document.getElementById("count").value=Math.max(1,lastBatch.length);
+      const count=lastBatch.length,len=+document.getElementById("codeLen").value,cipher=document.getElementById("cipher").value,mode=document.getElementById("cardMode").value,start=+document.getElementById("rangeStart").value||1,end=+document.getElementById("rangeEnd").value||9999,pos=document.getElementById("rangePos").value;
+      batchSignature=[count,len,cipher,mode,start,end,pos,prefix].join("|");
+      if(!lastBatch.length){pendingBatch=false;batchSignature="";}
+      render(false);
+    }
+    function removePendingCard(index){
+      if(!pendingBatch){alert("يمكن إلغاء الكروت من الدفعة قبل اعتمادها فقط.");return;}
+      if(!confirm("إلغاء هذا الكرت وإعادة ترقيم البقية بالتتابع؟"))return;
+      lastBatch.splice(index,1);renumberPendingBatch();
+    }
+    function removePendingPage(start,count){
+      if(!pendingBatch){alert("يمكن إلغاء الصفحات قبل اعتماد الدفعة فقط.");return;}
+      if(!confirm("إلغاء "+count+" كرت من هذه الصفحة وإعادة ترقيم البقية؟"))return;
+      lastBatch.splice(start,count);renumberPendingBatch();
+    }
     function approveBatch(){if(!lastBatch.length){alert("لا توجد دفعة لاعتمادها.");return;}if(!pendingBatch){alert("هذه معاينة فقط. اضغط توليد وتسجيل الدفعة أولاً.");return;}const state=getSerialState(),first=lastBatch[0].serial,last=lastBatch[lastBatch.length-1].serial;state.next+=lastBatch.length;lastBatch.forEach(x=>{if(x.user)state.usedCodes.push(x.user);});state.usedCodes=state.usedCodes.slice(-50000);state.approvedBatches.unshift({at:new Date().toISOString(),count:lastBatch.length,first:first,last:last,price:document.getElementById("price").value});state.approvedBatches=state.approvedBatches.slice(0,500);localStorage.setItem(SERIAL_STATE_KEY,JSON.stringify(state));pendingBatch=false;alert("تم اعتماد الدفعة وحفظ التسلسل حتى "+last+".");}
     function cancelPendingBatch(){if(!pendingBatch){alert("لا توجد دفعة معلّقة لإلغائها.");return;}if(!confirm("سيتم إلغاء الدفعة وإرجاع التسلسل إلى آخر رقم معتمد. هل تريد المتابعة؟"))return;pendingBatch=false;lastBatch=[];batchSignature="";render(false);alert("تم الإلغاء. لم يتم استهلاك أي أرقام تسلسلية.");}
     function generateAndLog(reason){if(pendingBatch&&!confirm("توجد دفعة غير معتمدة. إلغاؤها وتوليد دفعة جديدة؟"))return;buildBatch(true);render(false);addLog(reason||"GENERATE");}
@@ -1232,10 +1252,12 @@
 
         const frontPage = document.createElement("div");
         frontPage.className = "page";
-        for (const it of slice) {
+        for (let ci=0;ci<slice.length;ci++) {
+          const it=slice[ci];
           const card = document.createElement("div");
           card.className = `card ${shape} layout-${layout} ${hidePrice ? "hide-price" : ""} ${noScratchBorder ? "no-scratch-border" : ""}`;
           card.innerHTML = `
+            <button class="card-remove" type="button" title="إلغاء هذا الكرت" onclick="removePendingCard(${p+ci})">×</button>
             ${studioLayersMarkup()}
             <span class="price-pill card-part" data-part="price">${price}</span>
             <div class="logo-slot card-part ${images.logo ? "has-logo" : ""}" data-part="logo">
@@ -1254,6 +1276,8 @@
           `;
           frontPage.appendChild(card);
         }
+        frontPage.dataset.pageStart=p;frontPage.dataset.pageCount=slice.length;
+        const pageRemove=document.createElement("button");pageRemove.className="page-remove";pageRemove.type="button";pageRemove.textContent="إلغاء الصفحة";pageRemove.setAttribute("onclick","removePendingPage(+this.parentNode.dataset.pageStart,+this.parentNode.dataset.pageCount)");frontPage.appendChild(pageRemove);
         const pageNo=document.createElement("div");pageNo.className="page-number";pageNo.textContent="صفحة "+pageNum+" من "+totalPages;frontPage.appendChild(pageNo);
         pagesWrap.appendChild(frontPage);
 
