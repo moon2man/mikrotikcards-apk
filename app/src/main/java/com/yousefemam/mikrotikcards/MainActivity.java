@@ -308,9 +308,9 @@ public class MainActivity extends AppCompatActivity {
     }
     @JavascriptInterface
     public String routerApiBatch(String host,int port,String username,String password,boolean ssl,String payload){
-        JSONObject result=new JSONObject();JSONArray made=new JSONArray();int count=0;boolean rollback=true;
+        JSONObject result=new JSONObject();JSONArray made=new JSONArray();int count=0;boolean rollback=true;boolean legacy=true;
         try{
-            JSONObject req=new JSONObject(payload);boolean legacy=req.optBoolean("legacy",true);String customer=req.optString("group","admin");JSONArray users=req.optJSONArray("users");
+            JSONObject req=new JSONObject(payload);legacy=req.optBoolean("legacy",true);String customer=req.optString("group","admin");JSONArray users=req.optJSONArray("users");
             if(users==null||users.length()==0)throw new IllegalArgumentException("لا توجد حسابات للإرسال.");
             for(int i=0;i<users.length();i++){
                 JSONObject u=users.getJSONObject(i);JSONObject a=new JSONObject();
