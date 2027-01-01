@@ -29,7 +29,7 @@ import java.io.InputStreamReader;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.Base64;
+import android.util.Base64;
 import javax.net.ssl.HttpsURLConnection;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -128,7 +128,7 @@ public class MainActivity extends AppCompatActivity {
         connection.setConnectTimeout(8000);
         connection.setReadTimeout(20000);
         connection.setUseCaches(false);
-        String token = Base64.getEncoder().encodeToString((username + ":" + password).getBytes(StandardCharsets.UTF_8));
+        String token = Base64.encodeToString((username + ":" + password).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
         connection.setRequestProperty("Authorization", "Basic " + token);
         connection.setRequestProperty("Accept", "application/json");
         if (body != null) {
