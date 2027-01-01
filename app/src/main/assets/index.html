@@ -332,6 +332,7 @@
     .serial-box.card-part{position:absolute;left:var(--serial-x,53%);top:var(--serial-y,75%);width:var(--serial-w,42%);min-height:12%;z-index:5;transform:none!important;touch-action:none;cursor:move}
     .price-pill.card-part{left:var(--price-x,76%);right:auto;top:var(--price-y,4%);width:var(--price-w,20%);min-height:12%;z-index:6;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:move}
     .card-part.part-selected{outline:2px dashed #0ea5e9!important;outline-offset:2px}
+    .scratch-box.frame-pill,.serial-box.frame-pill{border-radius:999px!important}.scratch-box.frame-dashed,.serial-box.frame-dashed{border-style:dashed!important}.scratch-box.frame-double,.serial-box.frame-double{outline:2px double var(--accent);outline-offset:1px}.scratch-box.frame-none,.serial-box.frame-none{border:0!important;background:transparent!important}
     .card-layer{touch-action:none}
     .card-layer.diamond-layer{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:currentColor}
     .card-layer.hexagon-layer{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);background:currentColor}
@@ -602,6 +603,7 @@
         <div class="group-title">تحريك أي جزء مباشرة على الكرت</div><label>الجزء المراد تعديله<select id="partSelect" onchange="syncPartControls()"><option value="code">مكان الكود</option><option value="serial">الرقم التسلسلي</option><option value="logo">الشعار</option><option value="identity">اسم الشبكة والباقة</option><option value="price">السعر</option></select></label>
         <div class="row-2"><label>الموقع الأفقي X<input id="partX" type="range" min="0" max="95" value="53" oninput="updatePartFromControls()"></label><label>الموقع الرأسي Y<input id="partY" type="range" min="0" max="90" value="45" oninput="updatePartFromControls()"></label></div>
         <div class="row-2"><label>العرض %<input id="partW" type="range" min="5" max="95" value="42" oninput="updatePartFromControls()"></label><label>الارتفاع %<input id="partH" type="range" min="5" max="90" value="18" oninput="updatePartFromControls()"></label></div>
+        <div class="row-2"><label>شكل صندوق الكود<select id="codeFrame" onchange="render()"><option value="square">مستطيل</option><option value="pill">بيضاوي</option><option value="dashed">متقطع</option><option value="double">مزدوج</option><option value="none">بدون إطار</option></select></label><label>شكل الرقم التسلسلي<select id="serialFrame" onchange="render()"><option value="square">مستطيل</option><option value="pill">بيضاوي</option><option value="dashed">متقطع</option><option value="double">مزدوج</option><option value="none">بدون إطار</option></select></label></div>
         <div class="studio-hint">اسحب الكود أو التسلسل أو الشعار أو اسم الشبكة مباشرة من المعاينة، أو اضبط مكانه وأبعاده هنا.</div><button class="btn warn" onclick="resetOffsets()" data-i18n="resetPos">إعادة ضبط المواقع</button>
       </div>
 
@@ -875,7 +877,7 @@
     function captureDesign() {
       const fields = {};
       document.querySelectorAll(".sidebar input[id], .sidebar select[id], .sidebar textarea[id]").forEach(el => {
-        if (el.type === "file" || el.id === "routerPassword") return;
+        if (el.type === "file" || ["routerPassword","routerHost","routerUser","routerPort","umGroup"].includes(el.id)) return;
         fields[el.id] = el.type === "checkbox" ? el.checked : el.value;
       });
       return {
@@ -1120,8 +1122,8 @@
       addLog("EXPORT_RSC");
     }
     function generateAndLog(reason = "GENERATE") {
-      render(true);
-      addLog(reason);
+      if(pendingBatch && !confirm("توجد دفعة غير معتمدة. إلغاؤها وتوليد دفعة جديدة؟")) return;
+      buildBatch(true); render(false); addLog(reason);
     }
     function printAndLog() {
       addLog("PRINT");
@@ -1160,9 +1162,6 @@
       root.setProperty("--card-surface",surface);root.setProperty("--card-border-width",(Math.max(0,Math.min(10,+document.getElementById("borderWidth")?.value||0)))+"px");
       Object.keys(designPositions).forEach(k=>{const q=designPositions[k];root.setProperty("--"+k+"-x",q.x+"%");root.setProperty("--"+k+"-y",q.y+"%");root.setProperty("--"+k+"-w",q.w+"%");root.setProperty("--"+k+"-h",q.h+"%");});
       root.setProperty("--card-bg", document.getElementById("cardBg").value);
-      const preset = STUDIO_PRESETS[document.getElementById("designPreset")?.value || "classic"] || STUDIO_PRESETS.classic;
-      root.setProperty("--card-surface", preset.surface);
-      root.setProperty("--card-border-width", (Math.max(0, Math.min(10, +document.getElementById("borderWidth")?.value || 0))) + "px");
       root.setProperty("--scratch-bg", document.getElementById("scratchBg").value);
       root.setProperty("--serial-bg", document.getElementById("serialBg").value);
       root.setProperty("--font-ui", document.getElementById("fontUi").value);
@@ -1195,7 +1194,7 @@
       root.setProperty("--back-size", (document.getElementById("backSize").value || 10) + "px");
       root.setProperty("--back-align", document.getElementById("backAlign").value);
 
-      const perCol=Math.max(1,Math.floor(283/(cardH+3))),fitCols=Math.max(1,Math.floor(196/(cardW+3))),effectiveCols=Math.min(cols,fitCols);root.setProperty("--cols",effectiveCols);
+      const perCol=Math.max(1,Math.floor(283/(cardH+3))),fitCols=Math.max(1,Math.floor(199/(cardW+3))),effectiveCols=Math.min(cols,fitCols);root.setProperty("--cols",effectiveCols);
       const physicalPerPage=Math.max(1,perCol*effectiveCols),requestedPerPage=Math.max(1,Math.min(60,+document.getElementById("cardsPerPage")?.value||50)),perPage=Math.min(requestedPerPage,physicalPerPage),pageFit=document.getElementById("pageFitStatus");
       if(pageFit)pageFit.textContent="المطلوب: "+requestedPerPage+" كرت؛ السعة الفعلية حسب أبعاد الورقة والكرت: "+perPage+" كرت/صفحة. لتكثيف العدد صغّر الكرت أو زد الأعمدة.";const totalPages=Math.ceil(count/perPage);
       const net = document.getElementById("net").value;
@@ -1236,8 +1235,8 @@
               ${showPromo ? `<div class="promo-tag">${promoText}</div>` : ""}
             </div>
             <div class="slots-zone">
-              <div class="scratch-box card-part" data-part="code">${it.html}</div>
-              <div class="serial-box card-part" data-part="serial">${it.serial}</div>
+              <div class="scratch-box card-part frame-${document.getElementById("codeFrame").value}" data-part="code">${it.html}</div>
+              <div class="serial-box card-part frame-${document.getElementById("serialFrame").value}" data-part="serial">${it.serial}</div>
             </div>
           `;
           frontPage.appendChild(card);
