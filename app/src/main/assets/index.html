@@ -312,6 +312,34 @@
     .card-layer.triangle-layer { width:0!important; height:0!important; border-left:solid transparent; border-right:solid transparent; border-bottom-style:solid; background:transparent!important; }
     .card-layer.line-layer { height:3px!important; transform-origin:center; }
 
+
+    .preview-area{min-width:0}
+    .preview-toolbar{display:flex;gap:8px;justify-content:center;align-items:center;margin:0 auto 8px;max-width:210mm}
+    .preview-area.preview-fullscreen{position:fixed;inset:0;z-index:100000;max-height:none!important;overflow:auto;padding:12px}
+    .studio-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;position:sticky;top:0;z-index:30;background:#1e293b;padding:6px 0}
+    .studio-nav button{min-height:38px;font-size:11px}
+    .studio-nav button.active{background:#0e7490;outline:2px solid #38bdf8}
+    .studio-step-panel{display:none;gap:9px}.studio-step-panel.active{display:grid}
+    .studio-step-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:4px}
+    .studio-step-actions button{min-height:38px}
+    .studio-hint{background:#082f49;color:#bae6fd;border:1px solid #075985;border-radius:7px;padding:8px;font-size:11px;line-height:1.7}
+    .swatch-row{display:flex;gap:5px;flex-wrap:wrap}.swatch-row button{width:30px;height:27px;min-width:30px;padding:0;border:1px solid #cbd5e1}
+    .card{direction:ltr;background:var(--card-surface,var(--card-bg));border-width:var(--card-border-width,2px)}
+    .logo-slot.card-part{position:absolute;left:var(--logo-x,3%);top:var(--logo-y,20%);width:var(--logo-w,17%);height:var(--logo-h,60%);z-index:4;border:1px dashed #94a3b8;border-radius:4px;touch-action:none;cursor:move}
+    .card-body.card-part{position:absolute;left:var(--identity-x,23%);top:var(--identity-y,22%);width:var(--identity-w,27%);height:var(--identity-h,60%);z-index:3;touch-action:none;cursor:move;direction:rtl}
+    .slots-zone{display:contents!important}
+    .scratch-box.card-part{position:absolute;left:var(--code-x,53%);top:var(--code-y,45%);width:var(--code-w,42%);min-height:16%;z-index:5;transform:none!important;touch-action:none;cursor:move}
+    .serial-box.card-part{position:absolute;left:var(--serial-x,53%);top:var(--serial-y,75%);width:var(--serial-w,42%);min-height:12%;z-index:5;transform:none!important;touch-action:none;cursor:move}
+    .price-pill.card-part{left:var(--price-x,76%);right:auto;top:var(--price-y,4%);width:var(--price-w,20%);min-height:12%;z-index:6;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:move}
+    .card-part.part-selected{outline:2px dashed #0ea5e9!important;outline-offset:2px}
+    .card-layer{touch-action:none}
+    .card-layer.diamond-layer{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:currentColor}
+    .card-layer.hexagon-layer{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);background:currentColor}
+    .card-layer.star-layer{clip-path:polygon(50% 0,62% 35%,98% 35%,69% 57%,80% 92%,50% 70%,20% 92%,31% 57%,2% 35%,38% 35%);background:currentColor}
+    .page{position:relative}.page-number{position:absolute;bottom:2mm;right:4mm;color:#475569;font:8pt Arial,sans-serif;z-index:20;direction:rtl}
+    @media(max-width:920px){.app-wrap{display:flex;flex-direction:column}.preview-area{order:0;position:sticky;top:0;z-index:25;max-height:38vh;overflow:auto;padding:6px}.sidebar{order:1;max-height:none;overflow:visible;padding:8px}}
+    @media print{.page-number{display:block!important}}
+
     @page { size: A4 portrait; margin: 5mm; }
     @media print {
       body { background: #fff; }
@@ -339,7 +367,9 @@
 
       <div class="group" id="routerCompatPanel">
         <div class="group-title">🔌 اتصال MikroTik وتوافق الإصدارات</div>
-        <label>عنوان الراوتر (IP أو اسم DNS)<input id="routerHost" inputmode="url" placeholder="192.168.88.1"></label>
+        <label>عنوان الراوتر (IP أو DNS)<input id="routerHost" inputmode="url" placeholder="192.168.88.1"></label>
+        <div class="row-2"><label>منفذ HTTPS<input id="routerPort" type="number" value="443" min="1" max="65535"></label><label>كلمة مرور API<input id="routerPassword" type="password" autocomplete="new-password" placeholder="كلمة مرور مستخدم API"></label></div>
+        <label>مجموعة User Manager<input id="umGroup" value="default"></label>
         <div class="row-2">
           <label>اسم مستخدم API<input id="routerUser" autocomplete="off" placeholder="اسم مستخدم محدود الصلاحيات"></label>
           <label>إصدار RouterOS
@@ -360,8 +390,8 @@
         <div id="routerCompatStatus" role="status" style="font-size:11px;line-height:1.7;color:#bae6fd;background:#172554;padding:8px;border-radius:7px">
           يدعم المشروع مسارين: API للإصدار 6، وREST HTTPS للإصدار 7. لم يتم الاتصال بعد.
         </div>
-        <p style="font-size:10px;color:#cbd5e1;line-height:1.6;margin:0">لا تدخل كلمة المرور هنا الآن. لا تفتح منافذ الإدارة على الإنترنت؛ استخدم الشبكة المحلية أو VPN. ستتم إضافة اختبار الاتصال بعد تجهيز طبقة Android الآمنة.</p>
-        <button class="btn secondary" type="button" onclick="updateRouterCompatibility()">فحص توافق الإعدادات</button>
+        <div class="studio-hint">الربط الفعلي في هذه النسخة يستخدم REST API عبر HTTPS على RouterOS 7. يجب أن تكون شهادة الراوتر موثوقة على الهاتف وأن يكون User Manager مفعلاً. استخدم الشبكة المحلية أو VPN. RouterOS 6 يحتاج موصل Binary API مستقلاً.</div>
+        <div class="row-2"><button class="btn secondary" type="button" onclick="testRouterConnection()">اختبار الاتصال</button><button class="btn" type="button" onclick="sendBatchToRouter()">إرسال الدفعة إلى User Manager</button></div>
       </div>
 
       <div class="group">
@@ -389,15 +419,17 @@
             <option value="dark">داكن فاخر</option><option value="purple">بنفسجي متدرج</option><option value="sunset">برتقالي / ذهبي</option>
           </select>
         </label>
-        <div class="row-2">
-          <label>سماكة الإطار <input id="borderWidth" type="number" min="0" max="10" value="2" oninput="render()"></label>
-          <label>لون الإطار <input id="borderColor" type="color" value="#0f766e" oninput="render()"></label>
-        </div>
+        <div class="row-2"><label>لون الإطار <input id="borderColor" type="color" value="#0f766e" oninput="render()"></label><label>اللون الثاني للتدرج <input id="gradientColor" type="color" value="#38bdf8" oninput="render()"></label></div>
+        <div class="row-2"><label>شكل التدرج<select id="gradientType" onchange="render()"><option value="linear">خطي / درجة</option><option value="wave">مموج</option><option value="cloud">سحابي</option><option value="radial">دائري</option><option value="diagonal">قطري متعدد</option></select></label><label>سماكة الإطار <input id="borderWidth" type="number" min="0" max="10" value="2" oninput="render()"></label></div>
+        <div class="swatch-row"><button style="background:linear-gradient(90deg,#1d4ed8,#38bdf8)" onclick="setGradientColors('#1d4ed8','#38bdf8')"></button><button style="background:linear-gradient(90deg,#7f1d1d,#fb7185)" onclick="setGradientColors('#7f1d1d','#fb7185')"></button><button style="background:linear-gradient(90deg,#14532d,#4ade80)" onclick="setGradientColors('#14532d','#4ade80')"></button><button style="background:linear-gradient(90deg,#581c87,#e879f9)" onclick="setGradientColors('#581c87','#e879f9')"></button><button style="background:linear-gradient(90deg,#111827,#fbbf24)" onclick="setGradientColors('#111827','#fbbf24')"></button></div>
         <div class="group-title">إضافة عناصر قابلة للسحب</div>
         <div class="row-3"><button class="btn secondary" onclick="addStudioLayer('text')">＋ نص</button><button class="btn secondary" onclick="addStudioLayer('circle')">＋ دائرة</button><button class="btn secondary" onclick="addStudioLayer('rect')">＋ مستطيل</button></div>
         <div class="row-3"><button class="btn secondary" onclick="addStudioLayer('triangle')">＋ مثلث</button><button class="btn secondary" onclick="addStudioLayer('line')">＋ خط</button><button class="btn warn" onclick="removeStudioLayer()">حذف العنصر</button></div>
+        <div class="row-3"><button class="btn secondary" onclick="addStudioLayer('diamond')">＋ معين</button><button class="btn secondary" onclick="addStudioLayer('hexagon')">＋ سداسي</button><button class="btn secondary" onclick="addStudioLayer('star')">＋ نجمة</button></div>
+        <div class="row-3"><button class="btn secondary" onclick="addStudioLayer('cloud')">＋ سحابة</button><button class="btn secondary" onclick="addStudioLayer('wave')">＋ موجة</button><button class="btn secondary" onclick="addStudioLayer('circle')">＋ دائرة</button></div>
         <label>نص العنصر المحدد <input id="layerText" value="شبكة WiFi" oninput="updateStudioLayer()"></label>
         <div class="row-2"><label>لون العنصر <input id="layerColor" type="color" value="#0f766e" oninput="updateStudioLayer()"></label><label>الحجم <input id="layerSize" type="range" min="8" max="70" value="24" oninput="updateStudioLayer()"></label></div>
+        <div class="row-2"><label>الدوران <input id="layerRotate" type="range" min="0" max="360" value="0" oninput="updateStudioLayer()"></label><label>الشفافية <input id="layerOpacity" type="range" min="10" max="100" value="100" oninput="updateStudioLayer()"></label></div>
         <small style="color:#cbd5e1;line-height:1.6">اسحب أي عنصر داخل الكرت لتحريكه. حدد العنصر لتغيير النص واللون والحجم. ستظهر العناصر على جميع الكروت وتحفظ مع التصميم.</small>
         <button class="btn secondary" onclick="clearStudioLayers()">مسح جميع العناصر</button>
       </div>
@@ -531,7 +563,7 @@
               <option value="shape-double">Double</option>
             </select>
           </label>
-          <label><span data-i18n="cols">الأعمدة</span> <input id="cols" type="number" value="2" min="1" max="4" oninput="render()"></label>
+          <label><span data-i18n="cols">الأعمدة</span> <input id="cols" type="number" value="2" min="1" max="5" oninput="document.getElementById('printCols') && (document.getElementById('printCols').value=this.value);render()"></label>
         </div>
         <div class="row-3">
           <label>W (mm) <input id="cardW" type="number" value="96" min="50" max="195" oninput="render()"></label>
@@ -567,7 +599,10 @@
           <button class="btn secondary" onclick="nudge('serial', 0, 2)">S/N ↓</button>
           <button class="btn secondary" onclick="nudge('serial', -2, 0)">S/N ←</button>
         </div>
-        <button class="btn warn" onclick="resetOffsets()" data-i18n="resetPos">إعادة ضبط المواقع</button>
+        <div class="group-title">تحريك أي جزء مباشرة على الكرت</div><label>الجزء المراد تعديله<select id="partSelect" onchange="syncPartControls()"><option value="code">مكان الكود</option><option value="serial">الرقم التسلسلي</option><option value="logo">الشعار</option><option value="identity">اسم الشبكة والباقة</option><option value="price">السعر</option></select></label>
+        <div class="row-2"><label>الموقع الأفقي X<input id="partX" type="range" min="0" max="95" value="53" oninput="updatePartFromControls()"></label><label>الموقع الرأسي Y<input id="partY" type="range" min="0" max="90" value="45" oninput="updatePartFromControls()"></label></div>
+        <div class="row-2"><label>العرض %<input id="partW" type="range" min="5" max="95" value="42" oninput="updatePartFromControls()"></label><label>الارتفاع %<input id="partH" type="range" min="5" max="90" value="18" oninput="updatePartFromControls()"></label></div>
+        <div class="studio-hint">اسحب الكود أو التسلسل أو الشعار أو اسم الشبكة مباشرة من المعاينة، أو اضبط مكانه وأبعاده هنا.</div><button class="btn warn" onclick="resetOffsets()" data-i18n="resetPos">إعادة ضبط المواقع</button>
       </div>
 
       <div class="group">
@@ -593,7 +628,7 @@
       </div>
 
       <div class="group">
-        <div class="group-title" data-i18n="secActions">التوليد والطباعة والتصدير لـ MikroTik</div>
+        <div class="group-title" data-i18n="secActions">الصفحات والاعتماد والطباعة والتصدير</div><div class="row-2"><label>عدد الكروت في الصفحة (1–60)<input id="cardsPerPage" type="number" min="1" max="60" value="50" oninput="render()"></label><label>عدد الأعمدة للطباعة<input id="printCols" type="number" min="1" max="5" value="2" oninput="document.getElementById('cols').value=this.value;render()"></label></div><div id="pageFitStatus" class="studio-hint">سيتم حساب العدد الفعلي وفق أبعاد الورقة والكرت.</div><div class="row-2"><button class="btn" onclick="approveBatch()">اعتماد الدفعة وحفظ التسلسل</button><button class="btn danger" onclick="cancelPendingBatch()">إلغاء الدفعة وإرجاع التسلسل</button></div>
         <button class="btn" onclick="generateAndLog('GENERATE')" data-i18n="generateLog">توليد وتسجيل الدُفعة</button>
         <button class="btn secondary" onclick="printAndLog()" data-i18n="print">طباعة / حفظ PDF</button>
         <div class="row-2">
@@ -650,7 +685,7 @@
         </div>
       </section>
 
-      <div id="pages"></div>
+      <div class="preview-toolbar"><strong>المعاينة المباشرة</strong><button class="btn secondary" onclick="togglePreviewFullscreen()">تكبير / تصغير المعاينة</button></div><div id="pages"></div>
     </main>
   </div>
 
@@ -713,29 +748,8 @@
     let offsets = { codeX: 0, codeY: 0, serialX: 0, serialY: 0 };
     let lastBatch = [];
 
-    function toggleLang() {
-      lang = lang === "ar" ? "en" : "ar";
-      document.documentElement.lang = lang;
-      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-      function updateRouterCompatibility() {
-      const v = document.getElementById("routerVersion").value;
-      const t = document.getElementById("routerTransport").value;
-      const box = document.getElementById("routerCompatStatus");
-      let msg = "";
-      if (v === "6") {
-        msg = "RouterOS 6.x: سيتم استخدام MikroTik Binary API (8728) أو API-SSL (8729). REST API غير متاح في هذا الإصدار. دعم User Manager v6 سيُنفذ عبر أوامره القديمة مع التحقق من وجود الحزمة.";
-        if (t === "rest") msg += " تحذير: اختيار REST غير متوافق مع RouterOS 6.";
-      } else if (v === "7") {
-        msg = "RouterOS 7.x: المسار المفضل REST API عبر HTTPS مع شهادة موثوقة وصلاحيات محدودة. يمكن استخدام Binary API كمسار بديل عند الحاجة. يجب التحقق من تثبيت حزمة User Manager.";
-        if (t === "api") msg += " تم اختيار Binary API بدلاً من REST.";
-      } else {
-        msg = "سيتم اكتشاف الإصدار عند اختبار الاتصال ثم اختيار API للإصدار 6 أو REST HTTPS للإصدار 7. لا توجد محاولة اتصال في هذه المرحلة.";
-      }
-      box.textContent = msg;
-    }
-    applyI18N();
-      render(false);
-    }
+    function toggleLang(){lang=lang==="ar"?"en":"ar";document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";applyI18N();render(false);}
+    function updateRouterCompatibility(){const v=document.getElementById("routerVersion").value,box=document.getElementById("routerCompatStatus");box.textContent=v==="6"?"RouterOS 6: موصل Binary API لم ينفذ بعد.":v==="7"?"RouterOS 7: REST API عبر HTTPS مع شهادة موثوقة وUser Manager مفعّل.":"اختر RouterOS 7 للاتصال المباشر الحالي. إصدار 6 يحتاج موصل API منفصلاً.";}
     function applyI18N() {
       const dict = I18N[lang];
       document.querySelectorAll("[data-i18n]").forEach(el => {
@@ -772,7 +786,7 @@
       const price = document.getElementById("price").value || "-";
       const mode = document.getElementById("cardMode").value;
       const prefix = document.getElementById("prefix").value || "SN-";
-      const serialRange = `${prefix}00001..${prefix}${String(count).padStart(5, "0")}`;
+      const serialRange = lastBatch.length ? (lastBatch[0].serial+".."+lastBatch[lastBatch.length-1].serial) : (prefix+"00001.."+prefix+String(count).padStart(5,"0"));
       const logs = getLogs();
       logs.unshift({
         time: new Date().toLocaleString(lang === "ar" ? "ar-EG" : "en-US"),
@@ -861,7 +875,7 @@
     function captureDesign() {
       const fields = {};
       document.querySelectorAll(".sidebar input[id], .sidebar select[id], .sidebar textarea[id]").forEach(el => {
-        if (el.type === "file") return;
+        if (el.type === "file" || el.id === "routerPassword") return;
         fields[el.id] = el.type === "checkbox" ? el.checked : el.value;
       });
       return {
@@ -871,6 +885,7 @@
         fields,
         images: { logo: images.logo || "", back: images.back || "" },
         offsets: { ...offsets },
+        designPositions: JSON.parse(JSON.stringify(designPositions)),
         studioLayers: studioLayers.map(x=>({...x}))
       };
     }
@@ -894,8 +909,9 @@
         serialX: Number(data.offsets?.serialX) || 0,
         serialY: Number(data.offsets?.serialY) || 0
       };
-      studioLayers = Array.isArray(data.studioLayers) ? data.studioLayers.filter(x=>x && typeof x.id==="string" && ["text","circle","rect","triangle","line"].includes(x.type)).map(x=>({...x})) : [];
-      nextLayerId = studioLayers.length + 1; selectedLayerId = null; syncStudioControls();
+      if(data.designPositions)Object.keys(designPositions).forEach(k=>{if(data.designPositions[k])designPositions[k]=Object.assign({},designPositions[k],data.designPositions[k]);});
+      studioLayers = Array.isArray(data.studioLayers) ? data.studioLayers.filter(x=>x && typeof x.id==="string" && ["text","circle","rect","triangle","line","diamond","hexagon","star","cloud","wave"].includes(x.type)).map(x=>({...x})) : [];
+      nextLayerId = studioLayers.length + 1; selectedLayerId = null; syncStudioControls(); if(document.getElementById("partSelect"))syncPartControls();
       if (data.lang === "ar" || data.lang === "en") lang = data.lang;
       document.documentElement.lang = lang;
       document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
@@ -968,66 +984,39 @@
     }
 
 
-    const STUDIO_PRESETS = {
-      classic:{surface:"#ffffff",accent:"#0f766e",border:"#0f766e"},
-      blue:{surface:"linear-gradient(135deg,#e0f2fe 0%,#ffffff 48%,#0ea5e9 100%)",accent:"#0369a1",border:"#0369a1"},
-      red:{surface:"linear-gradient(135deg,#7f1d1d 0%,#b91c1c 55%,#fee2e2 100%)",accent:"#991b1b",border:"#991b1b"},
-      green:{surface:"linear-gradient(135deg,#dcfce7 0%,#ffffff 50%,#86efac 100%)",accent:"#15803d",border:"#15803d"},
-      dark:{surface:"linear-gradient(135deg,#111827 0%,#334155 100%)",accent:"#fbbf24",border:"#fbbf24"},
-      purple:{surface:"linear-gradient(135deg,#f3e8ff 0%,#ffffff 45%,#c084fc 100%)",accent:"#7e22ce",border:"#7e22ce"},
-      sunset:{surface:"linear-gradient(135deg,#ffedd5 0%,#fb923c 55%,#7c2d12 100%)",accent:"#c2410c",border:"#c2410c"}
-    };
-    let studioLayers = [];
-    let selectedLayerId = null;
-    let nextLayerId = 1;
-    function applyDesignPreset(){
-      const p=STUDIO_PRESETS[document.getElementById("designPreset").value]||STUDIO_PRESETS.classic;
-      document.getElementById("accent").value=p.accent;
-      document.getElementById("borderColor").value=p.border;
-      render(false);
-    }
-    function addStudioLayer(type){
-      const item={id:"layer-"+(nextLayerId++),type:type,text:type==="text"?"شبكة WiFi":"",x:50,y:50,size:24,color:document.getElementById("accent").value||"#0f766e"};
-      studioLayers.push(item); selectedLayerId=item.id; syncStudioControls(); render(false);
-    }
+
+    const STUDIO_PRESETS={classic:{accent:"#0f766e"},blue:{accent:"#0369a1"},red:{accent:"#991b1b"},green:{accent:"#15803d"},dark:{accent:"#fbbf24"},purple:{accent:"#7e22ce"},sunset:{accent:"#c2410c"}};
+    const SERIAL_STATE_KEY="mikrotik_cards_serial_state_v2";
+    let studioLayers=[],selectedLayerId=null,nextLayerId=1,pendingBatch=false,batchSignature="";
+    let designPositions={code:{x:53,y:45,w:42,h:18},serial:{x:53,y:75,w:42,h:14},logo:{x:3,y:20,w:17,h:60},identity:{x:23,y:22,w:27,h:60},price:{x:76,y:4,w:20,h:15}};
+    function getSerialState(){try{const v=JSON.parse(localStorage.getItem(SERIAL_STATE_KEY)||"{}");return{next:Math.max(1,+v.next||1),usedCodes:Array.isArray(v.usedCodes)?v.usedCodes:[],approvedBatches:Array.isArray(v.approvedBatches)?v.approvedBatches:[]};}catch(e){return{next:1,usedCodes:[],approvedBatches:[]};}}
+    function setGradientColors(a,b){document.getElementById("borderColor").value=a;document.getElementById("gradientColor").value=b;render(false);}
+    function applyDesignPreset(){const p=STUDIO_PRESETS[document.getElementById("designPreset").value]||STUDIO_PRESETS.classic;document.getElementById("accent").value=p.accent;document.getElementById("borderColor").value=p.accent;render(false);}
+    function addStudioLayer(type){const x={id:"layer-"+(nextLayerId++),type:type,text:type==="text"?"شبكة WiFi":"",x:50,y:50,size:26,color:document.getElementById("accent").value||"#0f766e",rotate:0,opacity:100};studioLayers.push(x);selectedLayerId=x.id;syncStudioControls();render(false);}
     function selectedStudioLayer(){return studioLayers.find(x=>x.id===selectedLayerId)||null;}
-    function syncStudioControls(){
-      const x=selectedStudioLayer();
-      document.getElementById("layerText").value=x&&x.text||"";
-      document.getElementById("layerColor").value=x&&x.color||"#0f766e";
-      document.getElementById("layerSize").value=x&&x.size||24;
-    }
-    function updateStudioLayer(){
-      const x=selectedStudioLayer(); if(!x)return;
-      x.text=document.getElementById("layerText").value;
-      x.color=document.getElementById("layerColor").value;
-      x.size=+document.getElementById("layerSize").value||24;
-      render(false);
-    }
+    function syncStudioControls(){const x=selectedStudioLayer();document.getElementById("layerText").value=x&&x.text||"";document.getElementById("layerColor").value=x&&x.color||"#0f766e";document.getElementById("layerSize").value=x&&x.size||26;document.getElementById("layerRotate").value=x&&x.rotate||0;document.getElementById("layerOpacity").value=x&&x.opacity||100;}
+    function updateStudioLayer(){const x=selectedStudioLayer();if(!x)return;x.text=document.getElementById("layerText").value;x.color=document.getElementById("layerColor").value;x.size=+document.getElementById("layerSize").value||26;x.rotate=+document.getElementById("layerRotate").value||0;x.opacity=+document.getElementById("layerOpacity").value||100;render(false);}
     function removeStudioLayer(){studioLayers=studioLayers.filter(x=>x.id!==selectedLayerId);selectedLayerId=studioLayers.length?studioLayers[studioLayers.length-1].id:null;syncStudioControls();render(false);}
     function clearStudioLayers(){studioLayers=[];selectedLayerId=null;syncStudioControls();render(false);}
-    function escHtml(v){return String(v==null?"":v).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
-    function studioLayersMarkup(){
-      return studioLayers.map(function(x){
-        const cls="card-layer "+x.type+"-layer"+(x.id===selectedLayerId?" selected":"");
-        const base='data-layer-id="'+escHtml(x.id)+'" class="'+cls+'" style="left:'+x.x+'%;top:'+x.y+'%;color:'+escHtml(x.color)+';';
-        if(x.type==="text") return "<div "+base+"font-size:"+Math.max(8,x.size)+"px\">"+escHtml(x.text)+"</div>";
-        if(x.type==="circle") return "<div "+base+"width:"+x.size+"px;height:"+x.size+"px\"></div>";
-        if(x.type==="rect") return "<div "+base+"width:"+(x.size*1.5)+"px;height:"+(x.size*.75)+"px\"></div>";
-        if(x.type==="triangle") return "<div "+base+"border-left-width:"+(x.size/2)+"px;border-right-width:"+(x.size/2)+"px;border-bottom-width:"+x.size+"px;border-bottom-color:"+escHtml(x.color)+"\"></div>";
-        return "<div "+base+"width:"+(x.size*2)+"px;background:"+escHtml(x.color)+"\"></div>";
-      }).join("");
-    }
+    function escHtml(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+    function studioLayersMarkup(){return studioLayers.map(function(x){const cls="card-layer "+x.type+"-layer"+(x.id===selectedLayerId?" selected":"");const common='data-layer-id="'+escHtml(x.id)+'" class="'+cls+'" style="position:absolute;left:'+x.x+'%;top:'+x.y+'%;width:'+x.size+'px;height:'+x.size+'px;color:'+escHtml(x.color)+';opacity:'+(x.opacity||100)/100+';transform:rotate('+(x.rotate||0)+'deg);';if(x.type==="text")return '<div '+common+'font-size:'+Math.max(8,x.size)+'px;white-space:nowrap">'+escHtml(x.text)+'</div>';if(x.type==="circle")return '<div '+common+'border:2px solid currentColor;border-radius:50%"></div>';if(x.type==="rect")return '<div '+common+'border:2px solid currentColor;border-radius:4px"></div>';if(x.type==="triangle")return '<div '+common+'width:0;height:0;border-left:'+x.size/2+'px solid transparent;border-right:'+x.size/2+'px solid transparent;border-bottom:'+x.size+'px solid '+escHtml(x.color)+'"></div>';if(x.type==="line")return '<div '+common+'width:'+(x.size*2)+'px;height:3px;background:currentColor"></div>';if(["diamond","hexagon","star"].includes(x.type))return '<div '+common+'background:currentColor"></div>';if(x.type==="cloud")return '<div '+common+'border:2px solid currentColor;border-radius:50%;box-shadow:12px -7px 0 -2px currentColor,24px 0 0 -3px currentColor"></div>';return '<div '+common+'width:'+(x.size*2)+'px;height:12px;border-top:3px solid currentColor;border-bottom:3px solid currentColor;border-radius:50%"></div>';}).join("");}
+    function syncPartControls(){const k=document.getElementById("partSelect").value,q=designPositions[k];document.getElementById("partX").value=q.x;document.getElementById("partY").value=q.y;document.getElementById("partW").value=q.w;document.getElementById("partH").value=q.h;}
+    function updatePartFromControls(){const k=document.getElementById("partSelect").value,q=designPositions[k];q.x=+document.getElementById("partX").value;q.y=+document.getElementById("partY").value;q.w=+document.getElementById("partW").value;q.h=+document.getElementById("partH").value;render(false);}
+    function resetOffsets(){designPositions={code:{x:53,y:45,w:42,h:18},serial:{x:53,y:75,w:42,h:14},logo:{x:3,y:20,w:17,h:60},identity:{x:23,y:22,w:27,h:60},price:{x:76,y:4,w:20,h:15}};offsets={codeX:0,codeY:0,serialX:0,serialY:0};syncPartControls();render(false);}
     document.addEventListener("pointerdown",function(e){
-      const el=e.target.closest(".card-layer"); if(!el)return;
-      const id=el.dataset.layerId; selectedLayerId=id; syncStudioControls(); document.querySelectorAll(".card-layer").forEach(function(n){n.classList.toggle("selected",n.dataset.layerId===id);});
-      const item=selectedStudioLayer(), card=el.closest(".card"); if(!item||!card)return;
-      const rect=card.getBoundingClientRect(); if(el.setPointerCapture) el.setPointerCapture(e.pointerId);
-      const move=function(ev){item.x=Math.max(2,Math.min(98,((ev.clientX-rect.left)/rect.width)*100));item.y=Math.max(2,Math.min(98,((ev.clientY-rect.top)/rect.height)*100));el.style.left=item.x+"%";el.style.top=item.y+"%";};
-      const end=function(){el.removeEventListener("pointermove",move);el.removeEventListener("pointerup",end);el.removeEventListener("pointercancel",end);render(false);};
-      el.addEventListener("pointermove",move);el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);e.preventDefault();
+      const layer=e.target.closest(".card-layer");
+      if(layer){const id=layer.dataset.layerId;selectedLayerId=id;syncStudioControls();document.querySelectorAll(".card-layer").forEach(n=>n.classList.toggle("selected",n.dataset.layerId===id));const item=selectedStudioLayer(),card=layer.closest(".card");if(!item||!card)return;const r=card.getBoundingClientRect(),move=function(ev){item.x=Math.max(0,Math.min(98,(ev.clientX-r.left)/r.width*100));item.y=Math.max(0,Math.min(98,(ev.clientY-r.top)/r.height*100));layer.style.left=item.x+"%";layer.style.top=item.y+"%";};const end=function(){layer.removeEventListener("pointermove",move);layer.removeEventListener("pointerup",end);layer.removeEventListener("pointercancel",end);render(false);};if(layer.setPointerCapture)layer.setPointerCapture(e.pointerId);layer.addEventListener("pointermove",move);layer.addEventListener("pointerup",end);layer.addEventListener("pointercancel",end);e.preventDefault();return;}
+      const part=e.target.closest(".card-part");if(!part)return;const key=part.dataset.part,card=part.closest(".card");if(!designPositions[key]||!card)return;document.getElementById("partSelect").value=key;syncPartControls();document.querySelectorAll(".card-part").forEach(n=>n.classList.toggle("part-selected",n.dataset.part===key));const r=card.getBoundingClientRect(),q=designPositions[key],sx=e.clientX,sy=e.clientY,ox=q.x,oy=q.y;const move=function(ev){q.x=Math.max(0,Math.min(95,ox+(ev.clientX-sx)/r.width*100));q.y=Math.max(0,Math.min(90,oy+(ev.clientY-sy)/r.height*100));part.style.left=q.x+"%";part.style.top=q.y+"%";document.getElementById("partX").value=Math.round(q.x);document.getElementById("partY").value=Math.round(q.y);};const end=function(){part.removeEventListener("pointermove",move);part.removeEventListener("pointerup",end);part.removeEventListener("pointercancel",end);render(false);};if(part.setPointerCapture)part.setPointerCapture(e.pointerId);part.addEventListener("pointermove",move);part.addEventListener("pointerup",end);part.addEventListener("pointercancel",end);e.preventDefault();
     });
-
+    function buildBatch(isPending){const count=Math.max(1,+document.getElementById("count").value||12),len=+document.getElementById("codeLen").value,cipher=document.getElementById("cipher").value,mode=document.getElementById("cardMode").value,start=Math.max(0,Math.min(9999,+document.getElementById("rangeStart").value||1)),end=Math.max(start,Math.min(9999,+document.getElementById("rangeEnd").value||9999)),pos=document.getElementById("rangePos").value,prefix=document.getElementById("prefix").value||"SN-",state=getSerialState(),used=new Set(state.usedCodes),batch=[];for(let i=0;i<count;i++){let cred=buildCredentials(mode,i,len,cipher,start,end,pos),tries=0;while(cred.user&&used.has(cred.user)&&tries++<100)cred=buildCredentials(mode,i+tries*7919,len,cipher,start,end,pos);if(cred.user)used.add(cred.user);batch.push({serial:prefix+String(state.next+i).padStart(5,"0"),user:cred.user,pass:cred.pass,html:cred.html});}lastBatch=batch;pendingBatch=!!isPending;batchSignature=[count,len,cipher,mode,start,end,pos,prefix].join("|");}
+    function approveBatch(){if(!lastBatch.length){alert("لا توجد دفعة لاعتمادها.");return;}if(!pendingBatch){alert("هذه معاينة فقط. اضغط توليد وتسجيل الدفعة أولاً.");return;}const state=getSerialState(),first=lastBatch[0].serial,last=lastBatch[lastBatch.length-1].serial;state.next+=lastBatch.length;lastBatch.forEach(x=>{if(x.user)state.usedCodes.push(x.user);});state.usedCodes=state.usedCodes.slice(-50000);state.approvedBatches.unshift({at:new Date().toISOString(),count:lastBatch.length,first:first,last:last,price:document.getElementById("price").value});state.approvedBatches=state.approvedBatches.slice(0,500);localStorage.setItem(SERIAL_STATE_KEY,JSON.stringify(state));pendingBatch=false;alert("تم اعتماد الدفعة وحفظ التسلسل حتى "+last+".");}
+    function cancelPendingBatch(){if(!pendingBatch){alert("لا توجد دفعة معلّقة لإلغائها.");return;}if(!confirm("سيتم إلغاء الدفعة وإرجاع التسلسل إلى آخر رقم معتمد. هل تريد المتابعة؟"))return;pendingBatch=false;lastBatch=[];batchSignature="";render(false);alert("تم الإلغاء. لم يتم استهلاك أي أرقام تسلسلية.");}
+    function generateAndLog(reason){if(pendingBatch&&!confirm("توجد دفعة غير معتمدة. إلغاؤها وتوليد دفعة جديدة؟"))return;buildBatch(true);render(false);addLog(reason||"GENERATE");}
+    function togglePreviewFullscreen(){document.querySelector(".preview-area").classList.toggle("preview-fullscreen");}
+    function initStudioNavigation(){const side=document.querySelector(".sidebar"),top=side.querySelector(".topbar"),groups=[...side.querySelectorAll(":scope > .group")],nav=document.createElement("div"),host=document.createElement("div");nav.className="studio-nav";nav.id="studioNav";host.id="studioSteps";side.insertBefore(nav,top.nextSibling);side.insertBefore(host,nav.nextSibling);const steps=[{id:"identity",title:"التصميم",groups:[1,2]},{id:"positions",title:"المواضع",groups:[5,6]},{id:"fonts",title:"الخطوط",groups:[3]},{id:"cards",title:"بيانات الكروت",groups:[4]},{id:"back",title:"الخلف",groups:[7]},{id:"print",title:"الصفحات والطباعة",groups:[8]},{id:"router",title:"User Manager",groups:[0]}];steps.forEach(function(st,i){const b=document.createElement("button");b.className="btn secondary";b.textContent=st.title;b.dataset.step=st.id;b.onclick=function(){setStudioStep(st.id);};nav.appendChild(b);const panel=document.createElement("div");panel.className="studio-step-panel";panel.dataset.step=st.id;panel.id="step-"+st.id;st.groups.forEach(n=>{if(groups[n])panel.appendChild(groups[n]);});const actions=document.createElement("div");actions.className="studio-step-actions";const back=document.createElement("button");back.className="btn secondary";back.textContent="رجوع";back.disabled=i===0;back.onclick=function(){setStudioStep(steps[Math.max(0,i-1)].id);};const save=document.createElement("button");save.className="btn";save.textContent="حفظ التصميم";save.onclick=function(){saveDesign();};const next=document.createElement("button");next.className="btn secondary";next.textContent="التالي";next.disabled=i===steps.length-1;next.onclick=function(){setStudioStep(steps[Math.min(steps.length-1,i+1)].id);};actions.append(back,save,next);panel.appendChild(actions);host.appendChild(panel);});setStudioStep("identity");}
+    function setStudioStep(id){document.querySelectorAll(".studio-step-panel").forEach(p=>p.classList.toggle("active",p.dataset.step===id));document.querySelectorAll(".studio-nav button").forEach(b=>b.classList.toggle("active",b.dataset.step===id));const side=document.querySelector(".sidebar");if(side)side.scrollTo({top:0,behavior:"smooth"});}
+    function testRouterConnection(){const host=document.getElementById("routerHost").value.trim(),port=+document.getElementById("routerPort").value||443,user=document.getElementById("routerUser").value.trim(),pass=document.getElementById("routerPassword").value;if(document.getElementById("routerVersion").value==="6"){alert("RouterOS 6 لا يدعم REST API. موصل Binary API للإصدار 6 سيضاف لاحقاً.");return;}if(!host||!user||!pass){alert("أدخل عنوان الراوتر واسم مستخدم API وكلمة المرور.");return;}if(!window.AndroidBridge||!AndroidBridge.routerRestTest){alert("طبقة الاتصال غير متوفرة في إصدار Android الحالي.");return;}const result=JSON.parse(AndroidBridge.routerRestTest(host,port,user,pass));const box=document.getElementById("routerCompatStatus");box.textContent=result.ok?"اتصال ناجح — RouterOS "+(result.version||"7")+" — "+(result.board||"Router")+" — User Manager: "+(result.userManager?"متاح":"لم يتم التحقق منه"):(result.error||"فشل الاتصال");if(!result.ok)alert(box.textContent);}
+    function sendBatchToRouter(){if(!lastBatch.length||!pendingBatch){alert("ولّد دفعة جديدة أولاً ثم أرسلها إلى User Manager.");return;}if(document.getElementById("routerVersion").value==="6"){alert("الإرسال المباشر متاح حالياً لـ RouterOS 7 REST API فقط.");return;}const host=document.getElementById("routerHost").value.trim(),port=+document.getElementById("routerPort").value||443,user=document.getElementById("routerUser").value.trim(),pass=document.getElementById("routerPassword").value,group=document.getElementById("umGroup").value.trim()||"default";if(!host||!user||!pass){alert("أكمل بيانات اتصال الراوتر أولاً.");return;}if(!confirm("سيتم إنشاء "+lastBatch.length+" مستخدم في User Manager. هل تؤكد؟"))return;const payload=JSON.stringify({group:group,users:lastBatch.map(x=>({name:x.user,password:x.pass,comment:x.serial}))});const result=JSON.parse(AndroidBridge.routerRestBatch(host,port,user,pass,payload));if(result.ok){approveBatch();document.getElementById("routerCompatStatus").textContent="تم إنشاء "+result.created+" مستخدم بنجاح في User Manager.";}else{document.getElementById("routerCompatStatus").textContent="فشل الإرسال: "+(result.error||"خطأ")+" — أُنشئ: "+(result.created||0)+" — التراجع: "+(result.rolledBack?"نجح":"تعذر");alert(document.getElementById("routerCompatStatus").textContent);}}
     function clampLen() {
       const el = document.getElementById("codeLen");
       let v = +el.value || 8;
@@ -1065,15 +1054,7 @@
       sel.value = fontName;
       render(false);
     }
-    function nudge(target, dx, dy) {
-      if (target === "code") { offsets.codeX += dx; offsets.codeY += dy; }
-      else { offsets.serialX += dx; offsets.serialY += dy; }
-      render(false);
-    }
-    function resetOffsets() {
-      offsets = { codeX: 0, codeY: 0, serialX: 0, serialY: 0 };
-      render(false);
-    }
+    function nudge(target,dx,dy){const q=designPositions[target];if(q){q.x=Math.max(0,Math.min(95,q.x+dx));q.y=Math.max(0,Math.min(90,q.y+dy));syncPartControls();render(false);}}
     function randFromSet(pool, n) {
       let s = "";
       for (let i = 0; i < n; i++) s += pool[Math.floor(Math.random() * pool.length)];
@@ -1174,6 +1155,10 @@
       root.setProperty("--card-h", cardH + "mm");
       root.setProperty("--radius", radius + "px");
       root.setProperty("--accent", document.getElementById("borderColor")?.value || document.getElementById("accent").value);
+      const c1=document.getElementById("borderColor")?.value||"#0f766e",c2=document.getElementById("gradientColor")?.value||"#38bdf8",gt=document.getElementById("gradientType")?.value||"linear";
+      const surface=gt==="wave"?"radial-gradient(ellipse at 15% 20%,"+c2+" 0 18%,transparent 19%),radial-gradient(ellipse at 85% 85%,"+c1+" 0 22%,transparent 23%),linear-gradient(135deg,"+c1+","+c2+")":gt==="cloud"?"radial-gradient(circle at 20% 25%,"+c2+" 0 18%,transparent 42%),radial-gradient(circle at 80% 70%,"+c1+" 0 20%,transparent 45%),linear-gradient(135deg,#fff,"+c2+")":gt==="radial"?"radial-gradient(circle at 50% 50%,"+c2+","+c1+")":gt==="diagonal"?"linear-gradient(135deg,"+c1+" 0 35%,#fff 35% 55%,"+c2+" 55% 100%)":"linear-gradient(135deg,"+c1+","+c2+")";
+      root.setProperty("--card-surface",surface);root.setProperty("--card-border-width",(Math.max(0,Math.min(10,+document.getElementById("borderWidth")?.value||0)))+"px");
+      Object.keys(designPositions).forEach(k=>{const q=designPositions[k];root.setProperty("--"+k+"-x",q.x+"%");root.setProperty("--"+k+"-y",q.y+"%");root.setProperty("--"+k+"-w",q.w+"%");root.setProperty("--"+k+"-h",q.h+"%");});
       root.setProperty("--card-bg", document.getElementById("cardBg").value);
       const preset = STUDIO_PRESETS[document.getElementById("designPreset")?.value || "classic"] || STUDIO_PRESETS.classic;
       root.setProperty("--card-surface", preset.surface);
@@ -1210,24 +1195,16 @@
       root.setProperty("--back-size", (document.getElementById("backSize").value || 10) + "px");
       root.setProperty("--back-align", document.getElementById("backAlign").value);
 
-      const perCol = Math.max(1, Math.floor(283 / (cardH + 3)));
-      const perPage = Math.max(1, perCol * cols);
+      const perCol=Math.max(1,Math.floor(283/(cardH+3))),fitCols=Math.max(1,Math.floor(196/(cardW+3))),effectiveCols=Math.min(cols,fitCols);root.setProperty("--cols",effectiveCols);
+      const physicalPerPage=Math.max(1,perCol*effectiveCols),requestedPerPage=Math.max(1,Math.min(60,+document.getElementById("cardsPerPage")?.value||50)),perPage=Math.min(requestedPerPage,physicalPerPage),pageFit=document.getElementById("pageFitStatus");
+      if(pageFit)pageFit.textContent="المطلوب: "+requestedPerPage+" كرت؛ السعة الفعلية حسب أبعاد الورقة والكرت: "+perPage+" كرت/صفحة. لتكثيف العدد صغّر الكرت أو زد الأعمدة.";const totalPages=Math.ceil(count/perPage);
       const net = document.getElementById("net").value;
       const price = document.getElementById("price").value;
       const meta = document.getElementById("meta").value;
       const backText = document.getElementById("backText").value;
       const backLink = document.getElementById("backLink").value;
 
-      lastBatch = [];
-      for (let i = 0; i < count; i++) {
-        const cred = buildCredentials(cardMode, i, len, cipher, rangeStart, rangeEnd, rangePos);
-        lastBatch.push({
-          serial: prefix + String(i + 1).padStart(5, "0"),
-          user: cred.user,
-          pass: cred.pass,
-          html: cred.html
-        });
-      }
+      const sig=[count,len,cipher,cardMode,rangeStart,rangeEnd,rangePos,prefix].join("|");if(!lastBatch.length||lastBatch.length!==count||batchSignature!==sig)buildBatch(false);batchSignature=sig;
 
       const dict = I18N[lang];
       const pagesWrap = document.getElementById("pages");
@@ -1248,23 +1225,24 @@
           card.className = `card ${shape} layout-${layout} ${hidePrice ? "hide-price" : ""} ${noScratchBorder ? "no-scratch-border" : ""}`;
           card.innerHTML = `
             ${studioLayersMarkup()}
-            <span class="price-pill">${price}</span>
-            <div class="logo-slot ${images.logo ? "has-logo" : ""}">
+            <span class="price-pill card-part" data-part="price">${price}</span>
+            <div class="logo-slot card-part ${images.logo ? "has-logo" : ""}" data-part="logo">
               <img src="${images.logo}" alt="logo">
               <span class="ph">LOGO</span>
             </div>
-            <div class="card-body">
+            <div class="card-body card-part" data-part="identity">
               <div class="card-title">${net}</div>
               <div class="card-meta">${meta}</div>
               ${showPromo ? `<div class="promo-tag">${promoText}</div>` : ""}
             </div>
             <div class="slots-zone">
-              <div class="scratch-box">${it.html}</div>
-              <div class="serial-box">${it.serial}</div>
+              <div class="scratch-box card-part" data-part="code">${it.html}</div>
+              <div class="serial-box card-part" data-part="serial">${it.serial}</div>
             </div>
           `;
           frontPage.appendChild(card);
         }
+        const pageNo=document.createElement("div");pageNo.className="page-number";pageNo.textContent="صفحة "+pageNum+" من "+totalPages;frontPage.appendChild(pageNo);
         pagesWrap.appendChild(frontPage);
 
         if (enableBack) {
@@ -1286,11 +1264,14 @@
             `;
             backPage.appendChild(back);
           }
+          const backNo=document.createElement("div");backNo.className="page-number";backNo.textContent="صفحة "+pageNum+" من "+totalPages;backPage.appendChild(backNo);
           pagesWrap.appendChild(backPage);
         }
       }
       if (shouldLog) addLog("RENDER");
     }
+    initStudioNavigation();
+    syncPartControls();
     applyI18N();
     render(false);
     renderLogs();
