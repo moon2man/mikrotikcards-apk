@@ -337,7 +337,7 @@
     .card-layer.diamond-layer{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:currentColor}
     .card-layer.hexagon-layer{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);background:currentColor}
     .card-layer.star-layer{clip-path:polygon(50% 0,62% 35%,98% 35%,69% 57%,80% 92%,50% 70%,20% 92%,31% 57%,2% 35%,38% 35%);background:currentColor}
-    .page{position:relative}.page-number{position:absolute;bottom:2mm;right:4mm;color:#475569;font:8pt Arial,sans-serif;z-index:20;direction:rtl}.card-remove{position:absolute;left:1px;top:1px;z-index:60;border:0;background:#b91c1c;color:#fff;border-radius:50%;width:16px;height:16px;min-height:16px;padding:0;font-size:12px;line-height:16px}.page-remove{position:absolute;top:2mm;left:4mm;z-index:60;background:#b91c1c;color:#fff;border:0;padding:3px 7px;font-size:8pt}@media print{.card-remove,.page-remove{display:none!important}}
+    .page{position:relative}.page-number{position:absolute;bottom:2mm;right:4mm;color:#475569;font:8pt Arial,sans-serif;z-index:20;direction:rtl}.card-remove{position:absolute;left:1px;top:1px;z-index:60;border:0;background:#b91c1c;color:#fff;border-radius:50%;width:16px;height:16px;min-height:16px;padding:0;font-size:12px;line-height:16px}.page-remove{position:absolute;top:2mm;left:4mm;z-index:60;background:#b91c1c;color:#fff;border:0;padding:3px 7px;font-size:8pt}.page:not(.pending) .page-remove,.card:not(.pending) .card-remove{display:none}@media print{.card-remove,.page-remove{display:none!important}}
     @media(max-width:920px){.app-wrap{display:flex;flex-direction:column}.preview-area{order:0;position:sticky;top:0;z-index:25;max-height:38vh;overflow:auto;padding:6px}.sidebar{order:1;max-height:none;overflow:visible;padding:8px}}
     @media print{.page-number{display:block!important}}
 
@@ -1145,13 +1145,20 @@
       addLog("EXPORT_CSV");
     }
     function exportRSC() {
-      const profile = document.getElementById("profileName").value || "default";
-      const lines = ["/ip hotspot user"];
-      for (const it of lastBatch) {
-        if (!it.user) continue;
-        lines.push(`add name="${it.user}" password="${it.pass}" profile="${profile}" comment="${it.serial}"`);
+      const group=document.getElementById("umGroup").value.trim()||"default";
+      const umProfile=document.getElementById("umProfile").value.trim();
+      const quoteRos=function(v){return String(v||"").replace(/\\/g,"\\\\").replace(/"/g,'\\"');};
+      const lines=["/user-manager user"];
+      for(const it of lastBatch){
+        if(!it.user||!it.pass)continue;
+        lines.push('add name="'+quoteRos(it.user)+'" password="'+quoteRos(it.pass)+'" group="'+quoteRos(group)+'" comment="'+quoteRos(it.serial)+'"');
       }
-      downloadText("mikrotik-cards.rsc", lines.join("\n"), "text/plain;charset=utf-8");
+      if(umProfile){
+        lines.push("","/user-manager user-profile");
+        for(const it of lastBatch)if(it.user)lines.push('add user="'+quoteRos(it.user)+'" profile="'+quoteRos(umProfile)+'"');
+      }
+      lines.push("","# Note: Configure RADIUS and enable use-radius on the HotSpot profile for User Manager authentication.");
+      downloadText("mikrotik-usermanager-cards.rsc",lines.join("\n"),"text/plain;charset=utf-8");
       addLog("EXPORT_RSC");
     }
     function generateAndLog(reason = "GENERATE") {
@@ -1251,11 +1258,11 @@
         pagesWrap.appendChild(fLabel);
 
         const frontPage = document.createElement("div");
-        frontPage.className = "page";
+        frontPage.className = "page"+(pendingBatch?" pending":"");
         for (let ci=0;ci<slice.length;ci++) {
           const it=slice[ci];
           const card = document.createElement("div");
-          card.className = `card ${shape} layout-${layout} ${hidePrice ? "hide-price" : ""} ${noScratchBorder ? "no-scratch-border" : ""}`;
+          card.className = `card ${shape} layout-${layout} ${hidePrice ? "hide-price" : ""} ${noScratchBorder ? "no-scratch-border" : ""} ${pendingBatch ? "pending" : ""}`;
           card.innerHTML = `
             <button class="card-remove" type="button" title="إلغاء هذا الكرت" onclick="removePendingCard(${p+ci})">×</button>
             ${studioLayersMarkup()}
