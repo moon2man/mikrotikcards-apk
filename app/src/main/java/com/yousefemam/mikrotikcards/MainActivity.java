@@ -301,7 +301,7 @@ public class MainActivity extends AppCompatActivity {
             JSONArray rows=routerApiCommand(host,port,username,password,ssl,"/system/resource/print",null);
             JSONObject resource=rows.length()>0?rows.getJSONObject(0):new JSONObject();
             result.put("ok",true);result.put("version",resource.optString("version","RouterOS 6"));result.put("board",resource.optString("board-name",resource.optString("platform","MikroTik")));
-            try{routerApiCommand(host,port,username,password,ssl,"/tool/user-manager/user/print",new JSONObject().put(".proplist",".id"));result.put("userManager",true);}
+            try{String path=resource.optString("version","").startsWith("7")?"/user-manager/user/print":"/tool/user-manager/user/print";routerApiCommand(host,port,username,password,ssl,path,new JSONObject().put(".proplist",".id"));result.put("userManager",true);}
             catch(Exception e){result.put("userManager",false);result.put("userManagerError",e.getMessage());}
         }catch(Exception e){try{result.put("ok",false);result.put("error",e.getMessage()==null?"تعذر الاتصال":e.getMessage());}catch(Exception ignored){}}
         return result.toString();
@@ -310,16 +310,17 @@ public class MainActivity extends AppCompatActivity {
     public String routerApiBatch(String host,int port,String username,String password,boolean ssl,String payload){
         JSONObject result=new JSONObject();JSONArray made=new JSONArray();int count=0;boolean rollback=true;
         try{
-            JSONObject req=new JSONObject(payload);String customer=req.optString("group","admin");JSONArray users=req.optJSONArray("users");
+            JSONObject req=new JSONObject(payload);boolean legacy=req.optBoolean("legacy",true);String customer=req.optString("group","admin");JSONArray users=req.optJSONArray("users");
             if(users==null||users.length()==0)throw new IllegalArgumentException("لا توجد حسابات للإرسال.");
             for(int i=0;i<users.length();i++){
                 JSONObject u=users.getJSONObject(i);JSONObject a=new JSONObject();
-                a.put("customer",customer);a.put("username",u.getString("name"));a.put("password",u.getString("password"));a.put("comment",u.optString("comment","MikroTik Cards"));
-                JSONArray created=routerApiCommand(host,port,username,password,ssl,"/tool/user-manager/user/add",a);
+                if(legacy){a.put("customer",customer);a.put("username",u.getString("name"));}else{a.put("group",customer);a.put("name",u.getString("name"));}a.put("password",u.getString("password"));a.put("comment",u.optString("comment","MikroTik Cards"));
+                String userPath=legacy?"/tool/user-manager/user":"/user-manager/user";
+                JSONArray created=routerApiCommand(host,port,username,password,ssl,userPath+"/add",a);
                 String id=created.length()>0?created.getJSONObject(0).optString("ret",""): "";
                 if(id.isEmpty()){
-                    JSONObject q=new JSONObject().put("customer",customer).put("username",u.getString("name"));
-                    JSONArray verify=routerApiCommand(host,port,username,password,ssl,"/tool/user-manager/user/print",q);
+                    JSONObject q=new JSONObject();
+                    JSONArray verify=routerApiCommand(host,port,username,password,ssl,userPath+"/print",q);
                     if(verify.length()==0)throw new java.io.IOException("لم يتم التحقق من المستخدم "+u.getString("name"));
                     id=verify.getJSONObject(0).optString(".id","");
                 }
@@ -328,7 +329,7 @@ public class MainActivity extends AppCompatActivity {
             }
             result.put("ok",true);result.put("created",count);result.put("rolledBack",false);
         }catch(Exception e){
-            for(int i=made.length()-1;i>=0;i--){try{routerApiCommand(host,port,username,password,ssl,"/tool/user-manager/user/remove",new JSONObject().put(".id",made.getString(i)));}catch(Exception x){rollback=false;}}
+            for(int i=made.length()-1;i>=0;i--){try{routerApiCommand(host,port,username,password,ssl,(legacy?"/tool/user-manager/user":"/user-manager/user")+"/remove",new JSONObject().put(".id",made.getString(i)));}catch(Exception x){rollback=false;}}
             try{result.put("ok",false);result.put("created",count);result.put("rolledBack",rollback);result.put("error",e.getMessage()==null?"فشل إرسال الحسابات":e.getMessage());}catch(Exception ignored){}
         }
         return result.toString();
