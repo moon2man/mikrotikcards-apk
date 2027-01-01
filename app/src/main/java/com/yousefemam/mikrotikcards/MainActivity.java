@@ -192,6 +192,7 @@ public class MainActivity extends AppCompatActivity {
         try {
             JSONObject request = new JSONObject(payload);
             String group = request.optString("group", "default");
+            String profile = request.optString("profile", "");
             JSONArray users = request.optJSONArray("users");
             if (users == null || users.length() == 0) throw new IllegalArgumentException("لا توجد حسابات لإرسالها.");
             for (int i = 0; i < users.length(); i++) {
@@ -212,6 +213,12 @@ public class MainActivity extends AppCompatActivity {
                 }
                 createdIds.put(id);
                 created++;
+                if (!profile.trim().isEmpty()) {
+                    JSONObject assignment = new JSONObject();
+                    assignment.put("user", user.getString("name"));
+                    assignment.put("profile", profile.trim());
+                    routerRestRequest(host, port, username, password, "PUT", "/user-manager/user-profile", assignment);
+                }
             }
             result.put("ok", true);
             result.put("created", created);
