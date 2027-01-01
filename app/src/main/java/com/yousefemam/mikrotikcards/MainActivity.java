@@ -23,6 +23,16 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import javax.net.ssl.HttpsURLConnection;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends AppCompatActivity {
@@ -94,6 +104,134 @@ public class MainActivity extends AppCompatActivity {
         });
 
         webView.loadUrl("file:///android_asset/index.html");
+    }
+
+
+    private String cleanRouterHost(String raw) throws Exception {
+        String host = raw == null ? "" : raw.trim();
+        host = host.replaceFirst("^https?://", "");
+        while (host.endsWith("/")) host = host.substring(0, host.length() - 1);
+        if (host.isEmpty() || host.contains("/") || host.contains("@") || host.contains("?") || host.contains("#")) {
+            throw new IllegalArgumentException("أدخل عنوان IP أو DNS فقط دون مسار.");
+        }
+        return host;
+    }
+
+    private String routerRestRequest(String hostRaw, int port, String username, String password,
+                                     String method, String path, JSONObject body) throws Exception {
+        String host = cleanRouterHost(hostRaw);
+        if (port < 1 || port > 65535) throw new IllegalArgumentException("منفذ HTTPS غير صالح.");
+        if (path == null || !path.startsWith("/") || path.contains("..")) throw new IllegalArgumentException("مسار REST غير صالح.");
+        URL url = new URL("https://" + host + ":" + port + "/rest" + path);
+        HttpsURLConnection connection = (HttpsURLConnection) url.openConnection();
+        connection.setRequestMethod(method);
+        connection.setConnectTimeout(8000);
+        connection.setReadTimeout(20000);
+        connection.setUseCaches(false);
+        String token = Base64.getEncoder().encodeToString((username + ":" + password).getBytes(StandardCharsets.UTF_8));
+        connection.setRequestProperty("Authorization", "Basic " + token);
+        connection.setRequestProperty("Accept", "application/json");
+        if (body != null) {
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Content-Type", "application/json");
+            byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
+            connection.setFixedLengthStreamingMode(bytes.length);
+            try (java.io.OutputStream out = connection.getOutputStream()) { out.write(bytes); }
+        }
+        int status = connection.getResponseCode();
+        InputStream stream = status >= 200 && status < 400 ? connection.getInputStream() : connection.getErrorStream();
+        StringBuilder response = new StringBuilder();
+        if (stream != null) {
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) response.append(line);
+            }
+        }
+        connection.disconnect();
+        if (status < 200 || status >= 300) {
+            String detail = response.toString();
+            if (detail.length() > 280) detail = detail.substring(0, 280);
+            throw new java.io.IOException("HTTP " + status + (detail.isEmpty() ? "" : ": " + detail));
+        }
+        return response.toString();
+    }
+
+    @JavascriptInterface
+    public String routerRestTest(String host, int port, String username, String password) {
+        JSONObject result = new JSONObject();
+        try {
+            String raw = routerRestRequest(host, port, username, password, "GET", "/system/resource", null);
+            JSONObject resource = new JSONObject(raw);
+            result.put("ok", true);
+            result.put("version", resource.optString("version", "7.x"));
+            result.put("board", resource.optString("board-name", resource.optString("architecture-name", "RouterOS")));
+            boolean um = false;
+            try {
+                String umRaw = routerRestRequest(host, port, username, password, "GET", "/user-manager", null);
+                if (!umRaw.isEmpty()) {
+                    Object value = umRaw.startsWith("[") ? new JSONArray(umRaw).optJSONObject(0) : new JSONObject(umRaw);
+                    if (value instanceof JSONObject) um = ((JSONObject) value).optString("enabled", "false").equalsIgnoreCase("true")
+                            || ((JSONObject) value).optString("enabled", "false").equalsIgnoreCase("yes");
+                }
+            } catch (Exception ignored) { um = false; }
+            result.put("userManager", um);
+            if (!um) result.put("note", "تعذر التحقق من User Manager؛ تأكد من تثبيت الحزمة وتفعيلها وصلاحية read.");
+        } catch (Exception e) {
+            try { result.put("ok", false); result.put("error", e.getMessage() == null ? "تعذر الاتصال" : e.getMessage()); }
+            catch (Exception ignored) { }
+        }
+        return result.toString();
+    }
+
+    @JavascriptInterface
+    public String routerRestBatch(String host, int port, String username, String password, String payload) {
+        JSONObject result = new JSONObject();
+        JSONArray createdIds = new JSONArray();
+        int created = 0;
+        boolean rolledBack = true;
+        try {
+            JSONObject request = new JSONObject(payload);
+            String group = request.optString("group", "default");
+            JSONArray users = request.optJSONArray("users");
+            if (users == null || users.length() == 0) throw new IllegalArgumentException("لا توجد حسابات لإرسالها.");
+            for (int i = 0; i < users.length(); i++) {
+                JSONObject user = users.getJSONObject(i);
+                JSONObject record = new JSONObject();
+                record.put("name", user.getString("name"));
+                record.put("password", user.getString("password"));
+                record.put("comment", user.optString("comment", "MikroTik Cards"));
+                record.put("group", group);
+                record.put("shared-users", "1");
+                String response = routerRestRequest(host, port, username, password, "PUT", "/user-manager/user", record);
+                String id = user.getString("name");
+                if (!response.isEmpty()) {
+                    try {
+                        JSONObject createdRecord = new JSONObject(response);
+                        id = createdRecord.optString(".id", id);
+                    } catch (Exception ignored) { }
+                }
+                createdIds.put(id);
+                created++;
+            }
+            result.put("ok", true);
+            result.put("created", created);
+            result.put("rolledBack", false);
+        } catch (Exception e) {
+            for (int i = createdIds.length() - 1; i >= 0; i--) {
+                try {
+                    String id = createdIds.getString(i);
+                    String encoded = id.startsWith("*") ? id : URLEncoder.encode(id, "UTF-8").replace("+", "%20");
+                    routerRestRequest(host, port, username, password, "DELETE", "/user-manager/user/" + encoded, null);
+                } catch (Exception rollbackError) { rolledBack = false; }
+            }
+            try {
+                result.put("ok", false);
+                result.put("created", created);
+                result.put("rolledBack", rolledBack);
+                result.put("error", e.getMessage() == null ? "فشل إرسال الحسابات" : e.getMessage());
+            } catch (Exception ignored) { }
+        }
+        return result.toString();
     }
 
     public class AndroidBridge {
