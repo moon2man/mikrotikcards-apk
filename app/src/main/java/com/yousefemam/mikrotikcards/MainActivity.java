@@ -241,6 +241,99 @@ public class MainActivity extends AppCompatActivity {
         return result.toString();
     }
 
+
+    // Native RouterOS Binary API transport (RouterOS 6 legacy User Manager).
+    private void writeApiLength(java.io.OutputStream out, int n) throws Exception {
+        if (n < 0x80) out.write(n);
+        else if (n < 0x4000) { n |= 0x8000; out.write((n >> 8) & 255); out.write(n & 255); }
+        else if (n < 0x200000) { n |= 0xC00000; out.write((n >> 16) & 255); out.write((n >> 8) & 255); out.write(n & 255); }
+        else if (n < 0x10000000) { n |= 0xE0000000; out.write((n >> 24) & 255); out.write((n >> 16) & 255); out.write((n >> 8) & 255); out.write(n & 255); }
+        else { out.write(0xF0); out.write((n >> 24) & 255); out.write((n >> 16) & 255); out.write((n >> 8) & 255); out.write(n & 255); }
+    }
+    private int readApiLength(java.io.InputStream in) throws Exception {
+        int c=in.read(); if(c<0) throw new java.io.EOFException("انقطع اتصال MikroTik");
+        if((c&0x80)==0) return c;
+        if((c&0xC0)==0x80) return ((c&0x3F)<<8)|readApiByte(in);
+        if((c&0xE0)==0xC0) return ((c&0x1F)<<16)|(readApiByte(in)<<8)|readApiByte(in);
+        if((c&0xF0)==0xE0) return ((c&0x0F)<<24)|(readApiByte(in)<<16)|(readApiByte(in)<<8)|readApiByte(in);
+        if(c==0xF0) return (readApiByte(in)<<24)|(readApiByte(in)<<16)|(readApiByte(in)<<8)|readApiByte(in);
+        throw new java.io.IOException("ترميز طول API غير صالح");
+    }
+    private int readApiByte(java.io.InputStream in) throws Exception { int v=in.read(); if(v<0) throw new java.io.EOFException(); return v; }
+    private void writeApiSentence(java.io.OutputStream out, String... words) throws Exception {
+        for(String word:words){byte[] data=word.getBytes(StandardCharsets.UTF_8);writeApiLength(out,data.length);out.write(data);}
+        out.write(0);out.flush();
+    }
+    private JSONArray readApiReply(java.io.InputStream in) throws Exception {
+        JSONArray rows=new JSONArray(); boolean done=false; String trap=null;
+        while(!done){
+            java.util.ArrayList<String> words=new java.util.ArrayList<>();
+            while(true){int len=readApiLength(in);if(len==0)break;if(len>1024*1024)throw new java.io.IOException("رد API كبير جداً");byte[] b=new byte[len];int off=0;while(off<len){int n=in.read(b,off,len-off);if(n<0)throw new java.io.EOFException();off+=n;}words.add(new String(b,StandardCharsets.UTF_8));}
+            if(words.isEmpty())continue;
+            String type=words.get(0);JSONObject row=new JSONObject();
+            for(int i=1;i<words.size();i++){String w=words.get(i);if(w.startsWith("=")){int p=w.indexOf('=',1);if(p>1)row.put(w.substring(1,p),w.substring(p+1));}}
+            if("!re".equals(type))rows.put(row);
+            else if("!trap".equals(type))trap=row.optString("message",row.optString("category","فشل أمر الراوتر"));
+            else if("!done".equals(type))done=true;
+            else if("!fatal".equals(type))throw new java.io.IOException("فشل API: "+row.toString());
+        }
+        if(trap!=null)throw new java.io.IOException(trap);
+        return rows;
+    }
+    private JSONArray routerApiCommand(String hostRaw,int port,String username,String password,boolean ssl,String command,JSONObject attrs) throws Exception {
+        String host=cleanRouterHost(hostRaw);
+        if(port<1||port>65535)throw new IllegalArgumentException("منفذ API غير صالح");
+        java.net.Socket socket;
+        if(ssl){javax.net.ssl.SSLSocketFactory sf=(javax.net.ssl.SSLSocketFactory)javax.net.ssl.SSLSocketFactory.getDefault();socket=sf.createSocket();socket.connect(new java.net.InetSocketAddress(host,port),8000);socket.setSoTimeout(15000);}
+        else {socket=new java.net.Socket();socket.connect(new java.net.InetSocketAddress(host,port),8000);socket.setSoTimeout(15000);}
+        try(java.net.Socket sock=socket){
+            java.io.InputStream in=sock.getInputStream();java.io.OutputStream out=sock.getOutputStream();
+            writeApiSentence(out,"/login","=name="+username,"=password="+password);readApiReply(in);
+            java.util.ArrayList<String> words=new java.util.ArrayList<>();words.add(command);
+            if(attrs!=null){java.util.Iterator<String> it=attrs.keys();while(it.hasNext()){String k=it.next();words.add("="+k+"="+attrs.optString(k));}}
+            writeApiSentence(out,words.toArray(new String[0]));return readApiReply(in);
+        }
+    }
+    @JavascriptInterface
+    public String routerApiTest(String host,int port,String username,String password,boolean ssl){
+        JSONObject result=new JSONObject();
+        try{
+            JSONArray rows=routerApiCommand(host,port,username,password,ssl,"/system/resource/print",null);
+            JSONObject resource=rows.length()>0?rows.getJSONObject(0):new JSONObject();
+            result.put("ok",true);result.put("version",resource.optString("version","RouterOS 6"));result.put("board",resource.optString("board-name",resource.optString("platform","MikroTik")));
+            try{routerApiCommand(host,port,username,password,ssl,"/tool/user-manager/user/print",new JSONObject().put(".proplist",".id"));result.put("userManager",true);}
+            catch(Exception e){result.put("userManager",false);result.put("userManagerError",e.getMessage());}
+        }catch(Exception e){try{result.put("ok",false);result.put("error",e.getMessage()==null?"تعذر الاتصال":e.getMessage());}catch(Exception ignored){}}
+        return result.toString();
+    }
+    @JavascriptInterface
+    public String routerApiBatch(String host,int port,String username,String password,boolean ssl,String payload){
+        JSONObject result=new JSONObject();JSONArray made=new JSONArray();int count=0;boolean rollback=true;
+        try{
+            JSONObject req=new JSONObject(payload);String customer=req.optString("group","admin");JSONArray users=req.optJSONArray("users");
+            if(users==null||users.length()==0)throw new IllegalArgumentException("لا توجد حسابات للإرسال.");
+            for(int i=0;i<users.length();i++){
+                JSONObject u=users.getJSONObject(i);JSONObject a=new JSONObject();
+                a.put("customer",customer);a.put("username",u.getString("name"));a.put("password",u.getString("password"));a.put("comment",u.optString("comment","MikroTik Cards"));
+                JSONArray created=routerApiCommand(host,port,username,password,ssl,"/tool/user-manager/user/add",a);
+                String id=created.length()>0?created.getJSONObject(0).optString("ret",""): "";
+                if(id.isEmpty()){
+                    JSONObject q=new JSONObject().put("customer",customer).put("username",u.getString("name"));
+                    JSONArray verify=routerApiCommand(host,port,username,password,ssl,"/tool/user-manager/user/print",q);
+                    if(verify.length()==0)throw new java.io.IOException("لم يتم التحقق من المستخدم "+u.getString("name"));
+                    id=verify.getJSONObject(0).optString(".id","");
+                }
+                if(id.isEmpty())throw new java.io.IOException("تعذر تحديد معرف المستخدم المنشأ لإمكانية التراجع.");
+                made.put(id);count++;
+            }
+            result.put("ok",true);result.put("created",count);result.put("rolledBack",false);
+        }catch(Exception e){
+            for(int i=made.length()-1;i>=0;i--){try{routerApiCommand(host,port,username,password,ssl,"/tool/user-manager/user/remove",new JSONObject().put(".id",made.getString(i)));}catch(Exception x){rollback=false;}}
+            try{result.put("ok",false);result.put("created",count);result.put("rolledBack",rollback);result.put("error",e.getMessage()==null?"فشل إرسال الحسابات":e.getMessage());}catch(Exception ignored){}
+        }
+        return result.toString();
+    }
+
     public class AndroidBridge {
         @JavascriptInterface
         public void saveFile(String name, String content) {
